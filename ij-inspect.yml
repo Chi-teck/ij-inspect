@@ -8,14 +8,13 @@
 #ide: /opt/phpstorm            # otherwise guessed from marker files (go.mod, …)
 #profile: .idea/inspectionProfiles/Project_Default.xml
 
-# What counts as reportable at all. These are the defaults.
+# What counts as reportable at all. This is the default.
 severity: weak-warning        # error | warning | weak-warning | info
-default_ignores: true         # vendor/, node_modules/, dist/, build/ and
-                              # third_party/ at any depth, plus **/*.min.js
 
-# What to drop from the results. A finding is dropped when it matches any
-# rule; within one rule, every key present must match. reason is
-# documentation only — it is what keeps an ignore list reviewable later.
+# What to drop from the results. Nothing is dropped unless a rule here says
+# so. A finding is dropped when it matches any rule; within one rule, every
+# key present must match. reason is documentation only — it is what keeps an
+# ignore list reviewable later.
 #
 # paths are root-relative, and they are not gitignore lines: a trailing / is
 # what names a directory — tests/ means tests/** — while a bare tests is a

@@ -28,9 +28,6 @@ func keep(f results.Finding, cfg config.Config) bool {
 	if results.Rank(f.Severity) < results.Rank(cfg.Severity) {
 		return false
 	}
-	if cfg.DefaultIgnores && matchAny(config.DefaultIgnorePaths, f.File) {
-		return false
-	}
 	for _, r := range cfg.Ignore {
 		if matches(r, f) {
 			return false

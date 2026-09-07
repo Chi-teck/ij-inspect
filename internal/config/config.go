@@ -27,20 +27,11 @@ type Rule struct {
 type Config struct {
 	// Source is the file this config was read from, empty when no file was
 	// found and the built-in defaults apply. Not a config key.
-	Source         string `yaml:"-"`
-	IDE            string `yaml:"ide"`
-	Profile        string `yaml:"profile"`
-	Severity       string `yaml:"severity"`
-	DefaultIgnores bool   `yaml:"default_ignores"`
-	Ignore         []Rule `yaml:"ignore"`
-}
-
-// DefaultIgnorePaths is what default_ignores: true adds to every ignore list.
-// Unlike a pattern you write yourself, which is anchored at the project root,
-// these match at any depth: a monorepo's packages/*/node_modules/ and a
-// Drupal docroot/vendor/ are as vendored as the root-level ones.
-var DefaultIgnorePaths = []string{
-	"**/vendor/", "**/node_modules/", "**/dist/", "**/build/", "**/third_party/", "**/*.min.js",
+	Source   string `yaml:"-"`
+	IDE      string `yaml:"ide"`
+	Profile  string `yaml:"profile"`
+	Severity string `yaml:"severity"`
+	Ignore   []Rule `yaml:"ignore"`
 }
 
 var severities = map[string]bool{"error": true, "warning": true, "weak-warning": true, "info": true}
@@ -61,7 +52,7 @@ func LoadFile(path string) (Config, error) {
 }
 
 func read(p string, optional bool) (Config, error) {
-	c := Config{Severity: "weak-warning", DefaultIgnores: true}
+	c := Config{Severity: "weak-warning"}
 	raw, err := os.ReadFile(p)
 	if optional && os.IsNotExist(err) {
 		return c, nil
@@ -153,20 +144,26 @@ const template = `# $schema: https://raw.githubusercontent.com/Chi-teck/ij-inspe
 #ide: /opt/phpstorm            # otherwise guessed from marker files (go.mod, …)
 #profile: .idea/inspectionProfiles/Project_Default.xml
 
-# What counts as reportable at all. These are the defaults.
+# What counts as reportable at all. This is the default.
 severity: weak-warning        # error | warning | weak-warning | info
-default_ignores: true         # vendor/, node_modules/, dist/, build/ and
-                              # third_party/ at any depth, plus **/*.min.js
 
-# What to drop from the results. A finding is dropped when it matches any
-# rule; within one rule, every key present must match. reason is
-# documentation only — it is what keeps an ignore list reviewable later.
+# What to drop from the results. Nothing is dropped unless a rule here says
+# so. A finding is dropped when it matches any rule; within one rule, every
+# key present must match. reason is documentation only — it is what keeps an
+# ignore list reviewable later.
 #
 # paths are root-relative, and they are not gitignore lines: a trailing / is
 # what names a directory — tests/ means tests/** — while a bare tests is a
 # file-name glob like *.min.js and matches no directory at all. Neither one
 # nests on its own; **/tests/ is what reaches a nested directory.
-#ignore:
+ignore:
+  # The rule nearly every project wants, and the first one to edit: none of
+  # this is yours to fix, and on a project that vendors its dependencies it is
+  # most of the report. The **/ is not decoration — a pattern is anchored at
+  # the project root, so a bare vendor/ misses docroot/vendor/.
+  - paths: ['**/vendor/', '**/node_modules/', '**/dist/', '**/build/', '**/third_party/', '**/*.min.js']
+    reason: vendored and generated code — nothing here is the project's to fix
+
 #  # Only paths — drop everything found there.
 #  - paths:
 #      - openapi/js/

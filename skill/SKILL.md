@@ -93,7 +93,9 @@ is not. Stop at the first rung that honestly applies:
    the exception — see below.
 3. **An `ignore:` rule** when the code is not the project's to fix, or an area is exempt by nature:
    generated files, vendored bundles, fixtures that repeat on purpose. Narrowest rule that works,
-   always with a `reason:`.
+   always with a `reason:`. Nothing is dropped for you: a checkout whose `ij-inspect.yml` has no
+   rule for `vendor/` or `node_modules/` reports them, and on a project that vendors its
+   dependencies that is most of the report — the rule is missing, not the finding wrong.
 4. **The inspection profile** (`.idea/inspectionProfiles/`) — only when the user asks; it changes what
    everyone's IDE shows.
 
@@ -137,9 +139,11 @@ matches any rule; within a rule, every key present must match.
 
 ```yaml
 severity: weak-warning        # error | warning | weak-warning | info — lowest still reported
-default_ignores: true         # vendor/, node_modules/, dist/, build/, third_party/, **/*.min.js
 
 ignore:
+  - paths: ['**/vendor/', '**/node_modules/', '**/dist/', '**/build/', '**/third_party/', '**/*.min.js']
+    reason: vendored and generated code — what --init writes, and nothing is dropped without it
+
   - paths: [tests/fixtures/]
     inspections: [DuplicatedCode]
     reason: fixtures repeat on purpose

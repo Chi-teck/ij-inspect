@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -51,44 +52,17 @@ func TestMatchPath(t *testing.T) {
 		{"/*.min.js", "a/b/x.min.js", true},
 
 		// Nesting is never implied: **/ is what reaches a nested directory, and
-		// it is why the built-in ignores are spelled with one.
+		// it is why the vendored-paths rule --init writes is spelled with one.
+		// A monorepo's packages/*/node_modules/ and a Drupal docroot/vendor/ are
+		// as vendored as the root-level ones, and the prefix is all that reaches
+		// them — while still not reaching a directory merely named like one.
 		{"**/vendor/", "app/vendor/a.php", true},
+		{"**/node_modules/", "packages/web/node_modules/x/y.js", true},
+		{"**/vendor/", "myvendor/a.php", false},
 	}
 	for _, tt := range tests {
 		if got := MatchPath(tt.pattern, tt.path); got != tt.want {
 			t.Errorf("MatchPath(%q, %q) = %v, want %v", tt.pattern, tt.path, got, tt.want)
-		}
-	}
-}
-
-// The built-in list is the one place that is not root-anchored: nested vendor
-// directories are as vendored as the root-level one.
-func TestDefaultIgnorePaths(t *testing.T) {
-	tests := []struct {
-		path string
-		want bool
-	}{
-		{"vendor/a.php", true},
-		{"app/vendor/a.php", true},
-		{"docroot/vendor/acme/lib.php", true},
-		{"packages/web/node_modules/x/y.js", true},
-		{"packages/web/dist/bundle.js", true},
-		{"x.min.js", true},
-		{"a/b/x.min.js", true},
-		{"myvendor/a.php", false},
-		{"app/vendorish/a.php", false},
-		{"src/a.php", false},
-	}
-	for _, tt := range tests {
-		got := false
-		for _, p := range DefaultIgnorePaths {
-			if MatchPath(p, tt.path) {
-				got = true
-				break
-			}
-		}
-		if got != tt.want {
-			t.Errorf("default ignores match %q = %v, want %v", tt.path, got, tt.want)
 		}
 	}
 }
@@ -127,7 +101,7 @@ func TestLoadDefaults(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c.Severity != "weak-warning" || !c.DefaultIgnores || len(c.Ignore) != 0 {
+		if c.Severity != "weak-warning" || len(c.Ignore) != 0 {
 			t.Errorf("defaults wrong: %+v", c)
 		}
 	}
@@ -139,7 +113,6 @@ func TestLoadSpecExample(t *testing.T) {
 ide: /opt/phpstorm
 profile: .idea/inspectionProfiles/Project_Default.xml
 severity: weak-warning
-default_ignores: true
 ignore:
   - paths:
       - openapi/js/
@@ -187,7 +160,12 @@ func TestLoadRejects(t *testing.T) {
 	}
 }
 
-// The --init template must itself load clean, and behave as the defaults.
+// The --init template must itself load clean, and it is no longer only the
+// defaults: with the built-in ignore list gone, the vendored-paths rule is a
+// real rule in the file it writes, and it is the only thing standing between a
+// first run on a project that vendors its dependencies and a report that is
+// almost entirely other people's code. A test that accepted an empty ignore
+// list would not notice it being dropped from the template.
 func TestInit(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, File)
@@ -198,8 +176,11 @@ func TestInit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("template does not load: %v", err)
 	}
-	if c.Severity != "weak-warning" || !c.DefaultIgnores || len(c.Ignore) != 0 {
-		t.Errorf("template is not the defaults: %+v", c)
+	if c.Severity != "weak-warning" || len(c.Ignore) != 1 {
+		t.Fatalf("template is not one rule at the default severity: %+v", c)
+	}
+	if !slices.Contains(c.Ignore[0].Paths, "**/vendor/") {
+		t.Errorf("template's rule does not carry **/vendor/: %+v", c.Ignore[0])
 	}
 	if err := Init(p); err == nil || !strings.Contains(err.Error(), "exists") {
 		t.Errorf("second Init: err = %v, want refusal", err)
@@ -218,7 +199,7 @@ func TestLoadFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Severity != "error" || !c.DefaultIgnores {
+	if c.Severity != "error" || len(c.Ignore) != 0 {
 		t.Errorf("parsed wrong: %+v", c)
 	}
 	if _, err := LoadFile(filepath.Join(dir, "nope.yml")); err == nil {

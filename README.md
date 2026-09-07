@@ -70,13 +70,18 @@ different file instead.
 
 ```yaml
 severity: weak-warning        # error | warning | weak-warning | info
-default_ignores: true         # vendor/, node_modules/, dist/, build/, … at any depth
 
 ignore:
+  - paths: ['**/vendor/', '**/node_modules/']
+    reason: vendored code — nothing here is the project's to fix
+
   - paths: [tests/]
     inspections: [DuplicatedCode]
     reason: fixtures repeat on purpose
 ```
+
+Nothing is dropped unless a rule says so: `vendor/` and `node_modules/` are reported like any
+other directory until the file names them, which is why `--init` writes that first rule for you.
 
 A finding is dropped when it matches any `ignore` rule; within one rule, every key present must
 match. Path patterns are root-relative, not gitignore lines: a trailing `/` implies `/**` and is

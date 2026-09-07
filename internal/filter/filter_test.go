@@ -19,7 +19,7 @@ func apply(t *testing.T, cfg config.Config, fs ...results.Finding) (kept []resul
 	return Apply(results.Set{Findings: fs}, cfg)
 }
 
-// base is the built-in default config minus default_ignores, so path tests opt in.
+// base is the built-in default config: a severity floor and nothing else.
 var base = config.Config{Severity: "weak-warning"}
 
 func TestGlobalFloor(t *testing.T) {
@@ -77,9 +77,15 @@ func TestUnknownSeverityPassesEveryFloor(t *testing.T) {
 	}
 }
 
-func TestDefaultIgnores(t *testing.T) {
+// Vendored trees are dropped by a rule in the project's own file now, and the
+// **/ that rule is written with is the whole of what makes it work: patterns
+// are anchored at the project root, so the gitignore spelling — a bare
+// vendor/ — leaves every nested vendor directory in the report. The built-in
+// list that used to do this was the one thing here that was not root-anchored,
+// which hid the trap; whoever writes the rule by hand now walks into it.
+func TestNestedVendorNeedsADoublestar(t *testing.T) {
 	cfg := base
-	cfg.DefaultIgnores = true
+	cfg.Ignore = []config.Rule{{Paths: []string{"**/vendor/", "**/*.min.js"}}}
 	kept, dropped := apply(t, cfg,
 		find("vendor/lib.php", "warning", "X"),
 		find("docroot/vendor/lib.php", "warning", "X"),
@@ -89,8 +95,13 @@ func TestDefaultIgnores(t *testing.T) {
 	if len(kept) != 1 || kept[0].File != "src/a.php" || dropped != 3 {
 		t.Fatalf("kept %v dropped %d", kept, dropped)
 	}
-	if kept, _ = apply(t, base, find("vendor/lib.php", "warning", "X")); len(kept) != 1 {
-		t.Fatal("default ignores applied while disabled")
+	cfg.Ignore = []config.Rule{{Paths: []string{"vendor/"}}}
+	if kept, _ := apply(t, cfg, find("docroot/vendor/lib.php", "warning", "X")); len(kept) != 1 {
+		t.Error("a root-anchored vendor/ reached a nested directory")
+	}
+	// And with no rule at all, nothing about a path drops anything.
+	if kept, _ := apply(t, base, find("vendor/lib.php", "warning", "X")); len(kept) != 1 {
+		t.Error("a vendored path was dropped with no rule saying so")
 	}
 }
 

@@ -21,14 +21,9 @@
       "default": "weak-warning",
       "description": "The lowest severity still reported."
     },
-    "default_ignores": {
-      "type": "boolean",
-      "default": true,
-      "description": "Drop vendor/, node_modules/, dist/, build/ and third_party/ at any depth, plus **/*.min.js."
-    },
     "ignore": {
       "type": "array",
-      "description": "What to drop from the results. A finding is dropped when it matches any rule; within one rule, every key present must match.",
+      "description": "What to drop from the results. Nothing is dropped unless a rule here says so. A finding is dropped when it matches any rule; within one rule, every key present must match.",
       "items": {
         "type": "object",
         "additionalProperties": false,
