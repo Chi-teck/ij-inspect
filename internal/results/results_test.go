@@ -178,8 +178,8 @@ func TestParseCollapsesDuplicates(t *testing.T) {
 // and the description are the same for both, and only the offset of the
 // highlight says there were two of them. Any per-token sniff can fire twice on
 // one line the same way, so a key blind to the offset would drop the second
-// occurrence — from the rows, from the per-inspection count, and from the
-// verdict — with nothing on stderr to say it happened.
+// occurrence: from the rows, from the per-inspection count, and from the
+// verdict. Nothing on stderr would say it happened.
 func TestParseKeepsRepeatsOnOneLine(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "SpellCheckingInspection.json", `{"problems": [
@@ -202,8 +202,8 @@ func TestParseKeepsRepeatsOnOneLine(t *testing.T) {
 
 // The key is the finding as the report will show it, and nothing besides. The
 // export also names the module and the language an entry was found in, which
-// nothing reads and no row prints, so two entries differing only there are one
-// row printed twice — kept apart, while Finding carried those fields, by a
+// nothing reads and no row prints. Two entries differing only there are one row
+// printed twice, kept apart — while Finding carried those fields — by a
 // difference the reader is never shown.
 func TestParseCollapsesEntriesDifferingOnlyInModule(t *testing.T) {
 	dir := t.TempDir()
@@ -222,9 +222,9 @@ func TestParseCollapsesEntriesDifferingOnlyInModule(t *testing.T) {
 }
 
 // An inspection that lists its findings one per line, and writes no markup
-// while it does it, used to reach the report with those line breaks intact —
-// where a row of columns padded to a measured width became two rows, the second
-// of them starting in column one and the columns of every row under it out of
+// while it does it, used to reach the report with those line breaks intact. A
+// row of columns padded to a measured width then became two rows, the second of
+// them starting in column one and the columns of every row under it out of
 // true. The description is not the only text on that row, so the element beside
 // it is flattened here too.
 func TestParseFlattensRows(t *testing.T) {

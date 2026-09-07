@@ -117,7 +117,7 @@ func TestRule(t *testing.T) {
 		"colored":  {Options{Width: 8, Color: true}, "\n\x1b[90m────────\x1b[0m\n\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			eastAsian(t, false)
+			ambiguousWidth(t, false)
 			var b strings.Builder
 			Rule(&b, tc.o)
 			if b.String() != tc.want {
@@ -131,7 +131,7 @@ func TestRule(t *testing.T) {
 // columns wide, so it takes half as many of them to reach the margin — and an
 // odd width buys no half glyph, it leaves the last column blank.
 func TestRuleEastAsian(t *testing.T) {
-	eastAsian(t, true)
+	ambiguousWidth(t, true)
 	var b strings.Builder
 	Rule(&b, Options{Width: 9})
 	if want := "\n────\n\n"; b.String() != want {

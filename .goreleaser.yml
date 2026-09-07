@@ -24,7 +24,7 @@ builds:
   # -trimpath keeps the build machine's paths out of them.
   #
   # The version stamp keeps the leading v that {{ .Version }} strips, because
-  # the binary answers --version by two routes and they have to agree: stamped
+  # the binary answers --version by two routes, and they have to agree: stamped
   # here for the released archives, and otherwise read back out of the module
   # version the toolchain records, which `go install` fills in and which is
   # always vX.Y.Z. A bare {{ .Version }} made one release call itself 1.0.0 from

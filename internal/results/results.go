@@ -46,8 +46,8 @@ type Set struct {
 // error, at the top.
 //
 // The top is where an unmeasured thing has to go, because of what the rank is
-// read for — the severity floor, and the color the report gives what the floor
-// kept — and the two ways of being wrong about it are not symmetrical. A custom
+// read for: the severity floor, and the color the report gives what the floor
+// kept. The two ways of being wrong about it are not symmetrical. A custom
 // severity is a per-profile IDE feature and the platform ships names of its own
 // beyond the five the ladder normalizes, so a team's own ERROR-equivalent
 // severity turns up here routinely; ranked at the bottom it fell under the
@@ -82,9 +82,9 @@ func Rank(severity string) int {
 	// do belong at the bottom, and they reach here only because Parse normalizes
 	// them by lowercasing rather than through the ladder. Asked of the very map
 	// that classified them, undoing that lowercasing, rather than spelled out a
-	// second time as literals — two lists of the same three names drift, and the
-	// day one grows a kind the other has not got, every finding of that kind
-	// would jump from the bottom of the ladder to the top of it.
+	// second time as literals. Two lists of the same three names drift. The day
+	// one grows a kind the other has not got, every finding of that kind would
+	// jump from the bottom of the ladder to the top of it.
 	if spelling[strings.ToUpper(severity)] {
 		return 0
 	}
@@ -115,10 +115,9 @@ var spelling = map[string]bool{"TYPO": true, "GRAMMAR_ERROR": true, "STYLE_SUGGE
 // description this sees; `\A` is the one that goes on being right if they ever
 // stop, since a description that reached here unflattened must not get one
 // chance per sentence to head a failure. Pinned on the right by what the
-// emitters actually write —
-// ProcessBuilder always quotes the program it could not run, and the exception
-// is a fully qualified Java class, so only a dotted package may precede it and
-// no word character may follow. Unpinned, "Cannot run programming constructs"
+// emitters actually write. ProcessBuilder always quotes the program it could
+// not run, and the exception is a fully qualified Java class, so only a dotted
+// package may precede it and no word character may follow. Unpinned, "Cannot run programming constructs"
 // and "MyProcessNotCreatedExceptionHandler is unused" both read as failures.
 //
 // The env arm reads a message the child process wrote, so it is English and
@@ -169,10 +168,10 @@ type entryPoint struct {
 // The coordinates are the only thing here the report does not print, and that
 // is deliberate: what the key holds beyond them decides what counts as two
 // findings, so a field nothing reads still gets a vote. Finding used to carry
-// the export's module and language for no reader at all, and two entries
-// differing in one of those — the same file reached through two content roots —
-// were kept apart only to be printed as the same row twice. A key wider than
-// the report can only produce rows the reader cannot tell apart.
+// the export's module and language for no reader at all. Two entries differing
+// in one of those — the same file reached through two content roots — were kept
+// apart only to be printed as the same row twice. A key wider than the report
+// can only produce rows the reader cannot tell apart.
 type duplicate struct {
 	Finding
 	offset, length string
@@ -223,9 +222,9 @@ var whitespace = regexp.MustCompile(`[\s\p{Z}\x01-\x1f\x7f-\x9f]+`)
 //
 // Split in two because the halves flatten differently. A dropped tag wraps a
 // fragment of a sentence that already carries its own spaces, so on one line it
-// is worth nothing and goes — and a space in its place would be worse than
-// nothing, since `<code>` sits inside words as often as around them. A spaced
-// tag is the only thing standing between the text before it and the text after,
+// is worth nothing and goes. A space in its place would be worse than nothing,
+// since `<code>` sits inside words as often as around them. A spaced tag is
+// the only thing standing between the text before it and the text after,
 // and dropping it runs the two together: "<p>Field 'x' is never used.</p><p>
 // Consider removing it.</p>" came out as "…never used.Consider removing it.",
 // and a table's cells came out as one word per row. Every name is on one list
@@ -262,8 +261,8 @@ var (
 	br     = regexp.MustCompile(`(?i)<br\s*/?>`)
 	blocks = regexp.MustCompile(`(?i)</?(` + spaced + `)(\s[^>]*)?/?>`)
 	// separator turns the marks back into the punctuation they stand for, and
-	// swallows the spacing around them: a list written across several lines
-	// leaves whitespace either side of every `</li>`, and "a ; b" is not how a
+	// swallows the surrounding spacing: a list written across several lines
+	// leaves whitespace either side of every `</li>`, and "x ; y" is not how a
 	// sentence is punctuated.
 	separator = regexp.MustCompile(` ?` + mark + `[` + mark + ` ]*`)
 )
@@ -274,13 +273,13 @@ var (
 // already HTML can afford to have its tags read and thrown away.
 //
 // What no description keeps is its layout. A plain description arrives with its
-// newlines and tabs in it — inspections that list one alternative per line write
-// no markup at all — and one line of the report is one row of the table, so a
-// description that spans two lines spans two rows and leaves the padding of
-// every column it was measured into standing in the wrong place. Whatever
-// reflowing costs a plain description, it is less than that — and it is what
-// lets everything downstream, the report's cells and the tool-failure list
-// alike, take `Finding.Description` for the one line it is called.
+// newlines and tabs in it: inspections that list one alternative per line write
+// no markup at all. One line of the report is one row of the table. A
+// description that spans two lines therefore spans two rows, and leaves the
+// padding of every column it was measured into standing in the wrong place.
+// Whatever reflowing costs a plain description, it is less than that — and it
+// is what lets everything downstream, the report's cells and the tool-failure
+// list alike, take `Finding.Description` for the one line it is called.
 func describe(s string) string {
 	if !closed.MatchString(s) {
 		return strings.TrimSpace(whitespace.ReplaceAllString(s, " "))
@@ -390,13 +389,13 @@ func Parse(dir, projectRoot string) (Set, error) {
 		// both: a JSON null leaves a struct untouched and a slice nil, and
 		// reports success either way. The switch below takes a clean decode for
 		// proof of shape, so left to it this file would pass for one the IDE had
-		// nothing to say about — counted among those parsed, the whole of what
-		// its inspection found missing from the report and nothing on stderr to
-		// say so. Every other value that is neither shape fails both decodes and
-		// reaches the skip on its own; this one has to be named. Trimmed by the
-		// wider Unicode notion of space than JSON's four characters, which only
-		// means a document that is invalid anyway is skipped here rather than
-		// below.
+		// nothing to say about. It would be counted among those parsed, the whole
+		// of what its inspection found missing from the report and nothing on
+		// stderr to say so. Every other value that is neither shape fails both
+		// decodes and reaches the skip on its own; this one has to be named.
+		// Trimmed by the wider Unicode notion of space than JSON's four
+		// characters, which only means a document that is invalid anyway is
+		// skipped here rather than below.
 		if string(bytes.TrimSpace(raw)) == "null" {
 			s.SkippedFiles = append(s.SkippedFiles, path)
 			continue
@@ -485,15 +484,15 @@ func relativize(file, projectRoot string) (string, bool) {
 	if rest, ok := strings.CutPrefix(file, "$PROJECT_DIR$/"); ok {
 		return rest, true
 	}
-	// filepath.IsLocal, not a "does it start with .." test: a project holding a
-	// directory whose name merely begins with two dots — ..cache, ..bak — gets
-	// a perfectly ordinary "..bak/x.php" back from filepath.Rel, and a prefix
-	// test would read the name as a climb out of the tree. Every finding in that
+	// filepath.IsLocal, not a test for a leading parent-directory element: a
+	// project holding a directory whose name merely begins with two dots gets a
+	// perfectly ordinary relative path back from filepath.Rel, and a prefix test
+	// would read that name as a climb out of the tree. Every finding in that
 	// directory would then keep its absolute path and be counted as unplaceable,
 	// which is exactly the state in which no root-anchored ignore rule can reach
-	// it. IsLocal answers the question actually being asked — does joining this
-	// onto the root stay under the root — and still accepts "." for a finding
-	// reported against the project directory itself.
+	// it. IsLocal answers the question actually being asked — does this path,
+	// joined onto the root, stay under the root — and still accepts "." for a
+	// finding reported against the project directory itself.
 	if rel, err := filepath.Rel(projectRoot, file); err == nil && filepath.IsAbs(file) && filepath.IsLocal(rel) {
 		return rel, true
 	}

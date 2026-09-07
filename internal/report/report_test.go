@@ -226,9 +226,9 @@ func TestRenderNeverCutsTheMessageAway(t *testing.T) {
 	// 21 is where the fixed columns and their separators eat a three-digit
 	// line and a weak-warning whole; the CJK pass is where a one-column
 	// budget used to be handed a two-column ellipsis.
-	for name, cjk := range map[string]bool{"default": false, "east asian": true} {
+	for name, cjk := range map[string]bool{"default": false, "East Asian": true} {
 		t.Run(name, func(t *testing.T) {
-			eastAsian(t, cjk)
+			ambiguousWidth(t, cjk)
 			for _, width := range []int{40, 30, 24, 22, 21, 12, 1} {
 				var b strings.Builder
 				Render(&b, fs, 0, Options{Width: width}, true)
@@ -260,9 +260,9 @@ func TestNothingSpillsPastTheMargin(t *testing.T) {
 	// Once the way this machine measures and once the way a CJK locale does,
 	// where every East-Asian Ambiguous rune the report draws — the rule, the
 	// ellipsis a cut column ends in — costs two columns rather than one.
-	for name, cjk := range map[string]bool{"default": false, "east asian": true} {
+	for name, cjk := range map[string]bool{"default": false, "East Asian": true} {
 		t.Run(name, func(t *testing.T) {
-			eastAsian(t, cjk)
+			ambiguousWidth(t, cjk)
 			for _, width := range []int{200, 120, 103, 90, 80, 70, 60} {
 				var b strings.Builder
 				Render(&b, fs, 3, Options{Width: width}, true)
@@ -279,13 +279,14 @@ func TestNothingSpillsPastTheMargin(t *testing.T) {
 	}
 }
 
-// eastAsian fixes, for the length of one test, whether the package measures an
-// East-Asian Ambiguous rune as one column or two. Any test that asserts an
-// exact width has to say which, or it is really asserting something about the
-// contributor's locale and goes red on a CJK machine. go-runewidth reads
-// RUNEWIDTH_EASTASIAN once, from init, so t.Setenv comes far too late; the
-// condition that reading built is what has to be set, and put back, by hand.
-func eastAsian(t *testing.T, on bool) {
+// ambiguousWidth fixes, for the length of one test, whether the package
+// measures an East-Asian Ambiguous rune as one column or two. Any test that
+// asserts an exact width has to say which, or it is really asserting something
+// about the contributor's locale and goes red on a CJK machine. go-runewidth
+// reads its RUNEWIDTH_* variable once, from init, so t.Setenv comes far too
+// late; the condition that reading built is what has to be set, and put back,
+// by hand.
+func ambiguousWidth(t *testing.T, on bool) {
 	t.Helper()
 	was := runewidth.DefaultCondition.EastAsianWidth
 	runewidth.DefaultCondition.EastAsianWidth = on
@@ -325,9 +326,9 @@ func TestFooterCutsAnIDThatOutgrowsTheTerminal(t *testing.T) {
 		File: "a.go", Line: 1, Inspection: id, Severity: "warning",
 		Name: "Multiple class declarations", Description: "x",
 	}}
-	for name, cjk := range map[string]bool{"default": false, "east asian": true} {
+	for name, cjk := range map[string]bool{"default": false, "East Asian": true} {
 		t.Run(name, func(t *testing.T) {
-			eastAsian(t, cjk)
+			ambiguousWidth(t, cjk)
 			for _, width := range []int{40, 30, 20} {
 				var b strings.Builder
 				Render(&b, fs, 0, Options{Width: width}, true)

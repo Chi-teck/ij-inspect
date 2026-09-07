@@ -39,7 +39,7 @@ const (
 	// minStub is the floor beneath minMsg, and under every column a narrow
 	// terminal cuts rather than drops: a word and the ellipsis that says the
 	// rest was cut. Fitting stops there instead of going on down to nothing,
-	// because past it a row has nothing left to trade — a line number and a
+	// because past it a row has nothing left to trade. A line number and a
 	// severity beside a blank name a place without saying what is wrong
 	// there, and a count beside a blank names no rule at all. What is left of
 	// the squeeze goes past the margin, where the reader can see it and widen
@@ -82,9 +82,9 @@ var ansi = palette{
 }
 
 // colors is the palette a stream gets. The zero palette paints nothing, so a
-// stream that cannot take color runs the same code as one that can rather than
-// a plain-text branch beside it — every paint on it is the identity, and there
-// is no second rendering to keep in step with the first.
+// stream that cannot take color runs the same code as one that can, rather
+// than a plain-text branch beside it. Every paint on it is the identity, and
+// there is no second rendering to keep in step with the first.
 func colors(o Options) palette {
 	if !o.Color {
 		return palette{}
@@ -139,9 +139,9 @@ func (p palette) severity(f results.Finding) string {
 //
 // verdict says whether that summary line may be printed at all, and it is the
 // one thing here the caller knows and this package does not. The line is a
-// claim about the whole project — "✖ 4 findings" reads as "these four are what
-// there is to find" — and a run whose external quality tools could not start
-// has established nothing of the sort, so it exits 3 and passes false. What it
+// claim about the whole project: "✖ 4 findings" reads as "these four are what
+// there is to find". A run whose external quality tools could not start has
+// established nothing of the sort, so it exits 3 and passes false. What it
 // did find still goes out, rows and per-inspection footer alike: those findings
 // are real, and it is only the count standing for all of them that the run has
 // not earned. With no findings and no verdict to pass on them there is nothing
@@ -256,7 +256,7 @@ func Render(w io.Writer, kept []results.Finding, dropped int, o Options, verdict
 			name))
 	}
 
-	// Printed whether or not the verdict follows it: it is what closes the block
+	// Printed regardless of whether the verdict follows it: it closes the block
 	// off from whatever the shell prints next, and a withheld verdict must not
 	// leave the last footer row butted against the prompt.
 	fmt.Fprintln(w)
@@ -265,8 +265,8 @@ func Render(w io.Writer, kept []results.Finding, dropped int, o Options, verdict
 	}
 	// The summary takes the color of the worst thing under it, by the ladder the
 	// floor filtered on: red at error level — where a severity the ladder does
-	// not know sits too, so a project's own ERROR-equivalent closes the run in
-	// the color it was kept for — yellow at warning, and bare bold below that,
+	// not know sits as well, so a project's own ERROR-equivalent closes the run
+	// in the color it was kept for — yellow at warning, and bare bold below that,
 	// since a page of hints is not an alarm and should not read as one.
 	worst := 0
 	for _, f := range fs {

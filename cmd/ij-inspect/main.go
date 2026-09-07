@@ -459,10 +459,10 @@ func configSource(root string, cfg config.Config) string {
 	if cfg.Source == "" {
 		return "built-in defaults, no " + config.File
 	}
-	// filepath.IsLocal, not a "does it start with .." test: a config sitting in
-	// a directory named ..config or ..bak is relative to the root all the same,
-	// and a prefix test would read the name as a climb out and print the whole
-	// absolute path in the banner.
+	// filepath.IsLocal, not a test for a leading parent-directory element: a
+	// config sitting in a directory whose name merely begins with two dots is
+	// relative to the root all the same, and a prefix test would read that name
+	// as a climb out and print the whole absolute path in the banner.
 	if rel, err := filepath.Rel(root, cfg.Source); err == nil && filepath.IsLocal(rel) {
 		return rel
 	}

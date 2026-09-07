@@ -222,7 +222,7 @@ func TestProfileBrokenSettings(t *testing.T) {
 }
 
 // A settings file that is there and cannot be opened is not a missing one: the
-// selection is unknown, not empty, and the note has to say so or it sends the
+// selection is unknown, not empty, and the note has to say so, or it sends the
 // reader looking for a profile nobody failed to select.
 func TestProfileUnreadableSettings(t *testing.T) {
 	if os.Geteuid() == 0 {
@@ -298,7 +298,7 @@ func TestInspect(t *testing.T) {
 	}
 	// The output path the IDE is given is a staging directory beside the
 	// results, never the results directory itself: what it fills in as it goes
-	// is not what --cache may find in the results directory.
+	// is not what --cache may find where the finished results live.
 	if wrote := args[2]; wrote == out || filepath.Dir(filepath.Dir(wrote)) != dir {
 		t.Errorf("inspect.sh wrote to %q; want a staging directory beside %q", wrote, out)
 	}

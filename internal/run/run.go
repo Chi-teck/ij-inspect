@@ -85,10 +85,10 @@ func value(opts []option, name string) string {
 }
 
 // selection is what profiles_settings.xml has to say about the profile in
-// force. The three fields are three different answers — this project profile,
-// none of the project's, cannot tell — and collapsing them into one profile
-// name is how a run comes to inspect with something other than what the open
-// IDE applies without anyone being told.
+// force. The three fields are three different answers: this project profile,
+// none of the project's, cannot tell. Collapsing them into one profile name is
+// how a run comes to inspect with something other than what the open IDE
+// applies, without anyone being told.
 type selection struct {
 	name   string // PROJECT_PROFILE: the project profile last picked
 	global bool   // USE_PROJECT_PROFILE="false": name is not the one in force
@@ -109,7 +109,7 @@ type selection struct {
 // IDE's global ones, and turning it off leaves PROJECT_PROFILE behind naming
 // the project profile last picked. Reading that name alone therefore inspects
 // with a profile the IDE has been told to stop using. A file that leaves the
-// option out — a hand-written one, or one from before the IDE wrote it — means
+// option out — a handwritten one, or one from before the IDE wrote it — means
 // the project's own profiles, which is what the IDE defaults to, so only an
 // explicit "false" counts.
 func selected(dir string) selection {
@@ -274,9 +274,9 @@ const stagePrefix = ".stage-"
 // end of that pipe is closed — not just the IDE's. The IDE routinely leaves
 // processes behind that inherited it: fsnotifier, and the external quality
 // tools it starts for PHP_CodeSniffer, ESLint and their like. One of those
-// outliving the JVM by a moment holds the pipe open, and Wait then waits on a
+// outliving the JVM by a moment holds the pipe open. Wait then waits on a
 // process this program never launched, cannot see and has no reason to wait
-// for — the inspection is over and its files are already written. With no
+// for: the inspection is over and its files are already written. With no
 // delay that wait has no end, so a finished run hangs the tool for as long as
 // the stray process happens to live, which is the kind of failure that gets
 // blamed on the IDE. At -vv the streams are the caller's own stderr, no pipe is
@@ -332,10 +332,10 @@ func Inspect(j Job, verbosity int, progress io.Writer) error {
 		fmt.Fprintf(progress, "exec     %s_PROPERTIES=%s %s\n", j.IDE.EnvVarBase, j.Sandbox.Properties, cmd)
 	}
 	err = cmd.Run()
-	// The delay expiring is the IDE having exited on its own terms with
-	// something it started still holding the output — os/exec reports it only
-	// for a process that succeeded, so a real failure still arrives as its exit
-	// status. Reporting it as a failed run would throw away a complete set of
+	// The delay expiring is the IDE having exited on its own terms, with
+	// something it started still holding the output. That is reported by os/exec
+	// only for a process that succeeded, so a real failure still arrives as its
+	// exit status. Reporting it as a failed run would throw away a complete set of
 	// results over a process that has nothing left to say, so it is downgraded
 	// to a line: the reader is owed an explanation for the pause they just sat
 	// through, and told that something the run started is still on the machine.
@@ -359,11 +359,11 @@ func Inspect(j Job, verbosity int, progress io.Writer) error {
 		return err
 	}
 	// Only here, with a whole result set staged, do the previous results leave
-	// their place — into the staging directory the deferred cleanup takes with
-	// them, so everything that went wrong above left the last finished run
-	// where --cache can still find it. What is left is the gap between these two
-	// renames: a run killed inside it leaves no results at all, which is the
-	// answer --cache refuses rather than the one it renders wrongly.
+	// their place: into the staging directory the deferred cleanup takes with
+	// them. Everything that went wrong above therefore left the last finished
+	// run where --cache can still find it. What is left is the gap between one
+	// rename and the next: a run killed inside it leaves no results at all,
+	// which is the answer --cache refuses rather than the one it renders wrongly.
 	if err := os.Rename(j.Out, filepath.Join(stage, "replaced")); err != nil && !os.IsNotExist(err) {
 		return err
 	}

@@ -92,7 +92,7 @@ func TestFlagChecksPrecedeTheMode(t *testing.T) {
 		{"init with refresh", []string{"--init", "--refresh-settings"}},
 		// The path used to be read, stat'ed and then thrown away: --config won
 		// outright, so --init --config ci.yml proj wrote ./ci.yml and never said
-		// that proj had had no part in it.
+		// that proj played no part in it.
 		{"init with config and path", []string{"--init", "--config", "ci.yml", dir}},
 		{"list-ides with bad color", []string{"--list-ides", "--color", "sometimes"}},
 		{"list-ides with ide", []string{"--list-ides", "-i", "/opt/x"}},
@@ -727,9 +727,11 @@ func TestConfigIDEMustLiveOutsideTheProject(t *testing.T) {
 	fakeInstall(t, inside, mark, "")
 	fakeInstall(t, outside, mark, "")
 
-	// run writes the config, clears the mark and reports the exit code and
-	// whether the installation's inspect.sh ran.
-	run := func(t *testing.T, ide string, args ...string) (int, bool, string) {
+	// runCLI writes the config, clears the mark and reports the exit code and
+	// whether the installation's inspect.sh ran. Not named run: the package of
+	// that name is imported here, and a local shadowing it would silently take
+	// its place in every line below.
+	runCLI := func(t *testing.T, ide string, args ...string) (int, bool, string) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(root, config.File), []byte("ide: "+ide+"\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -757,7 +759,7 @@ func TestConfigIDEMustLiveOutsideTheProject(t *testing.T) {
 		{"the root itself", "."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			code, ran, errOut := run(t, tt.ide)
+			code, ran, errOut := runCLI(t, tt.ide)
 			if code != 2 {
 				t.Errorf("cli = %d, want 2 (stderr: %s)", code, errOut)
 			}
@@ -774,7 +776,7 @@ func TestConfigIDEMustLiveOutsideTheProject(t *testing.T) {
 	// The legitimate shape is untouched: an installation that is not project
 	// content runs, named by the same key.
 	t.Run("outside the project", func(t *testing.T) {
-		code, ran, errOut := run(t, outside)
+		code, ran, errOut := runCLI(t, outside)
 		if code != 0 {
 			t.Fatalf("cli = %d, want 0 (stderr: %s)", code, errOut)
 		}
@@ -783,9 +785,9 @@ func TestConfigIDEMustLiveOutsideTheProject(t *testing.T) {
 		}
 	})
 
-	// And -i is the way through to the path ide: was refused for.
+	// And --ide is the way through to the path ide: was refused for.
 	t.Run("-i reaches it", func(t *testing.T) {
-		code, ran, errOut := run(t, "tools/fakeide", "-i", inside)
+		code, ran, errOut := runCLI(t, "tools/fakeide", "-i", inside)
 		if code != 0 {
 			t.Fatalf("cli = %d, want 0 (stderr: %s)", code, errOut)
 		}
@@ -802,7 +804,7 @@ func TestConfigIDEMustLiveOutsideTheProject(t *testing.T) {
 // exercise is the JVM itself. What each stage is asked for here is the one
 // thing it owes the next: the sandbox a settings directory the IDE can be
 // pointed at, the profile a file that exists, the run a directory --cache can
-// still render afterwards.
+// still render afterward.
 func TestFullRun(t *testing.T) {
 	root := tempDir(t)
 	if err := os.Mkdir(filepath.Join(root, ".idea"), 0o755); err != nil {
@@ -892,8 +894,8 @@ func TestFullRun(t *testing.T) {
 }
 
 // Every way the run itself can fail is exit 3 and says so on stderr, printing
-// no report at all: an -i pointed at something that is not an installation, a
-// settings directory the sandbox cannot copy, an IDE that dies, and one that
+// no report at all: an --ide pointed at something that is not an installation,
+// a settings directory the sandbox cannot copy, an IDE that dies, and one that
 // exits 0 having written nothing — that last one being the failure that would
 // otherwise be reported as a clean project, which is the wrong answer this
 // program must never give.

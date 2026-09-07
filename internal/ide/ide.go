@@ -47,8 +47,8 @@ func DefaultGlobs() []string {
 // [1] is a one-character class: Glob looks in /home/pat1, finds nothing, and
 // returns no matches and no error at all. Every discovery under $HOME and
 // $XDG_DATA_HOME disappears, and the only symptom is "no IDE installation
-// found" on a machine that has one installed — the same misreading of a '['
-// in a user-controlled path that match() avoids by matching entry names
+// found" on a machine that has one installed. It is the same misreading of a
+// '[' in a user-controlled path that match() avoids, by matching entry names
 // instead of globbing a joined one.
 //
 // Escaping the prefix rather than walking it with os.ReadDir keeps Discover to

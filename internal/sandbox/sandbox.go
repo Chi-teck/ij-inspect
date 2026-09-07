@@ -7,8 +7,8 @@
 // One sandbox serves one IDE and every project, because the copy it is built
 // from is slow to make and the index it keeps is worth more warm than cold. So
 // the same single-instance rule that separates a run from the open IDE also
-// separates two runs from each other, and Prepare holds the sandbox for the
-// length of a run rather than letting the second one meet the IDE's refusal.
+// separates two runs from each other. Prepare holds the sandbox for the length
+// of a run, rather than letting the second one meet the IDE's refusal.
 package sandbox
 
 import (
@@ -59,15 +59,16 @@ const forceFullScanning = "full.scanning.on.startup.can.be.skipped=false\n"
 // "/p\nidea.config.path=~/.config/JetBrains/PhpStorm2026.2" aims the headless run
 // at the live IDE's settings: the one thing this package exists to prevent, and
 // the same breach the dataDirectoryName and envVarBaseName guards refuse by
-// other doors. An unescaped backslash is quieter and no kinder — "\s" in a path
-// is read as "s", so the IDE starts on a config directory that does not exist,
-// without the license or the plugin choices the copy was made for, and a "\u"
-// not followed by four hex digits is a "Malformed \uxxxx encoding" that kills it
-// before it prints anything. A Replacer makes one pass and never rescans what it
-// wrote, so the backslashes it adds are not escaped a second time. Nothing else
-// on this list needs escaping: "=", ":", "#" and "!" are special only in a key or
-// at the start of a line, and the whitespace load strips from a value is the
-// leading whitespace an absolute path cannot begin with.
+// other doors. An unescaped backslash is quieter and no kinder. A "\s" in a
+// path is read as "s", so the IDE starts on a config directory that does not
+// exist, without the license or the plugin choices the copy was made for. A
+// "\u" not followed by four hex digits is a "Malformed \uxxxx encoding" that
+// kills it before it prints anything. A Replacer makes one pass and never
+// rescans what it wrote, so the backslashes it adds are not escaped a second
+// time. Nothing else on this list needs escaping: "=", ":", "#" and "!" are
+// special only in a key or at the start of a line, and the whitespace load
+// strips from a value is the leading whitespace an absolute path cannot begin
+// with.
 var propertyValue = strings.NewReplacer(`\`, `\\`, "\n", `\n`, "\r", `\r`)
 
 // dataDirName is what the three paths a sandbox is joined from need of
@@ -207,7 +208,7 @@ func prepare(dir, srcConfig, plugins string, refresh bool) (Sandbox, error) {
 		// removed below would be the running IDE's, and everything the headless
 		// run writes would land in the settings this package exists to leave
 		// alone. Resolving the path here dereferences that one symlink and no
-		// other; the links inside the tree are what cp -a is here to preserve.
+		// other; the links inside the tree are exactly what cp -a preserves.
 		src, err := filepath.EvalSymlinks(srcConfig)
 		if err != nil {
 			return Sandbox{}, err
@@ -235,8 +236,8 @@ func prepare(dir, srcConfig, plugins string, refresh bool) (Sandbox, error) {
 		// Only here, with a whole replacement staged, does a config already in
 		// place leave it — into the staging directory the deferred cleanup
 		// removes, so a refresh that failed anywhere above has left the old one
-		// untouched. What is left is the gap between these two renames: a run
-		// killed inside it leaves no config, which the next run rebuilds.
+		// untouched. What is left is the gap between one rename and the next: a
+		// run killed inside it leaves no config, which the next run rebuilds.
 		if err := os.Rename(cfg, filepath.Join(stage, "replaced")); err != nil && !os.IsNotExist(err) {
 			return Sandbox{}, err
 		}

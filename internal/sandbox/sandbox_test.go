@@ -198,7 +198,7 @@ func TestPrepareSerialisesRuns(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("the second run never got the sandbox the first released")
 	}
-	// Read only after the receive above, which is what publishes the writes.
+	// Read only after the channel receive above, which publishes the writes.
 	if got := notice.String(); !strings.Contains(got, "waiting") || !strings.Contains(got, it.DataDir) {
 		t.Errorf("the wait was not explained; progress held %q", got)
 	}
@@ -329,7 +329,7 @@ func TestPrepareSymlinkedSource(t *testing.T) {
 		t.Error(".lock survived the copy")
 	}
 	// Only the source directory itself is dereferenced; the links inside the
-	// tree are what cp -a is there to preserve.
+	// tree are exactly what cp -a preserves.
 	if fi, err := os.Lstat(filepath.Join(cfg, "link.xml")); err != nil || fi.Mode()&os.ModeSymlink == 0 {
 		t.Error("symlink inside the config not preserved as a symlink")
 	}
@@ -352,8 +352,8 @@ func TestPrepareMissingSource(t *testing.T) {
 // new dataDirectoryName, a settings-sync reset, a run under sudo with another
 // HOME — and the sandbox holds the license, SDKs and plugin choices. Clearing
 // the config before checking would lose all of that to a copy that then cannot
-// happen, and would break every later plain run too, because those work only by
-// finding a config and skipping the copy the missing source fails.
+// happen. It would break every later plain run as well, because those work only
+// by finding a config and skipping the copy the missing source fails.
 func TestPrepareRefreshMissingSource(t *testing.T) {
 	tmp := t.TempDir()
 	src := filepath.Join(tmp, "JetBrains", "TestIDE2026.1")
