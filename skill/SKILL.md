@@ -89,7 +89,8 @@ is not. Stop at the first rung that honestly applies:
    findings are this.
 2. **Suppress at the site** when the inspection is right in general and wrong here. Findings come from
    the IDE, so its own comment works and never reaches the report: `//noinspection GoUnhandledErrorResult`
-   in Go, `/** @noinspection PhpUnusedPrivateMethodInspection */` in PHP. Say why beside it.
+   in Go, `/** @noinspection PhpUnusedPrivateMethodInspection */` in PHP. Say why beside it. Grazie is
+   the exception — see below.
 3. **An `ignore:` rule** when the code is not the project's to fix, or an area is exempt by nature:
    generated files, vendored bundles, fixtures that repeat on purpose. Narrowest rule that works,
    always with a `reason:`.
@@ -102,6 +103,32 @@ decide goes back to the user, not into the config.
 
 Work by inspection id, not by file — one inspection has one fix shape. Verify with a fresh run of the
 same scope; `--cache` does not verify a code fix.
+
+### Spelling and grammar
+
+`SpellCheckingInspection` and `GrazieInspectionRunner` read comments, strings and identifiers, so they
+land on prose nothing else checks and on names no dictionary knows. Two things set them apart from the
+ladder above: **Grazie ignores `//noinspection`** — the finding survives whichever id the comment
+names — and an `ignore:` rule takes a whole file's prose at once. Go by the message:
+
+- **`Typo: In word 'x'`** — a real misspelling gets fixed. An identifier the checker cannot know — a
+  package, an env var, a flag, a word inside an escape sequence — goes in the project dictionary,
+  `.idea/dictionaries/project.xml`, one sorted `<w>` per word. Check `.gitignore` for `.idea/` first:
+  where it is ignored the dictionary is local to that machine, and the next contributor's run reports
+  the same words again. Say so rather than leaving it implied.
+- **A grammar or usage rule** — fix the prose; it is usually right. A missing comma before *and*
+  joining two independent clauses, a compound the dictionary writes as one word, a British spelling
+  in an American-spelled project.
+- **`Long sentences (N words here)`** — fires at 40 words. Split the sentence in two or three and keep
+  every fact. A comment trimmed to fit the rule has paid for it with the reason it existed.
+- **A false positive on code read as prose** — reword, and do not reach for the dictionary. `-i` in a
+  sentence is the pronoun *I*, so write `--ide`; `..` in a path example is double punctuation, so
+  describe it instead ("a name that begins with two dots"). The dictionary does not reach every rule:
+  a compound identifier trips *the standard spelling is 'East Asian'* whatever the dictionary holds,
+  and only a rename or another wording clears it.
+
+A sentence the checker is wrong about that no rewording saves goes back to the user with the sentence
+quoted — not into an `ignore:` rule that would take every future typo in that file with it.
 
 ## ij-inspect.yml
 
@@ -130,5 +157,3 @@ names a directory, a pattern with no `/` is a file-name glob like `*.min.js` mat
 and so never a directory, everything else is anchored at the root — a leading `/` says that
 redundantly. Nothing nests on its own; `**/tests/` is what reaches a nested directory. Check a rule
 with `--cache` and watch the `(N dropped by config)` count — a rule that overreaches shows up there.
-
-For changing ij-inspect's own source, see `.claude/CLAUDE.md`; `task check` is the gate.
