@@ -1,0 +1,134 @@
+---
+name: ij-inspect
+description: >-
+  Run JetBrains IDE inspections from the command line with ij-inspect. Use when asked to run
+  inspections, check a project with the IDE's own analysis, clear IDE warnings before a commit, or
+  interpret an ij-inspect report, exit code or ij-inspect.yml rule.
+---
+
+# IJ Inspect
+
+`ij-inspect` runs a locally installed IntelliJ-platform IDE headlessly and prints its inspections as
+a linter report. It sees what `go vet`, `phpstan` or `eslint` do not: dead code across the whole
+project, deprecated API use, unresolved references, typos in comments and strings, schema violations.
+The findings are the ones the user sees in their IDE — worth fixing rather than filtering.
+
+Linux only. The IDE must be installed and have been started once, so the run can borrow its settings.
+`ij-inspect --list-ides` says what is installed; if it lists nothing, stop and tell the user. A run
+writes nothing into the project tree and does not disturb an open IDE.
+
+Project page: <https://github.com/Chi-teck/ij-inspect>
+
+## Running it
+
+```sh
+ij-inspect                    # whole project (root = nearest .idea above the path)
+ij-inspect src/api            # one subdirectory — far faster, use it while iterating
+ij-inspect --cache            # re-render the last run under the current config; no IDE, instant
+ij-inspect -v                 # add install, profile, sandbox and results paths to the banner
+ij-inspect --refresh-settings # after the user changed IDE settings or plugins
+```
+
+- A run takes tens of seconds to several minutes; the first one on a machine is much slower, since it
+  copies the settings and builds an index. Give Bash a 600000 ms timeout and let it finish — a killed
+  run leaves no `.complete` marker and `--cache` then refuses the directory.
+- **`--cache` never re-analyzes.** After editing code it keeps reporting what you already fixed; it is
+  for checking a config edit, nothing else.
+- One run at a time: runs of the same IDE share a sandbox, and the IDE locks it.
+- Findings go to stdout, banner and notices to stderr. Capture both — the notices are what say a
+  report is incomplete (`unrecognised shape — skipped`, `N result entries could not be read`,
+  `N findings outside <root>`, or a note that a different inspection profile was used).
+
+## Reading a report
+
+```
+src/a.php
+
+  3  typo  Typo: In word 'foo'  SpellCheckingInspection
+
+src/b.php
+
+   7  weak-warning  Field 'x' is never used                     PhpUnused
+  13  weak-warning  Function is never used.  \acme_api_install  PhpUnused
+
+  2  PhpUnused                Unused declaration
+  1  SpellCheckingInspection  Typo
+
+✖ 3 findings (5 dropped by config)
+```
+
+Line, severity, description, the element the finding is about, inspection id; then a count per
+inspection id, and what the config removed. Spelling findings show their kind (`typo`,
+`grammar_error`) in the severity column and rank level with `info`.
+
+To read what an inspection means, the run exports the catalog beside its results — the report's id is
+its `shortName`:
+
+```sh
+DIR=$(ij-inspect --cache -v 2>&1 | awk '/Results:/ {print $2}' | sed "s|~|$HOME|")
+jq -r '.groups[].inspections[] | select(.shortName=="PhpUnused") | .displayName, .description' \
+  "$DIR/.descriptions.json" | sed 's/<[^>]*>//g'
+```
+
+## Exit codes
+
+`0` clean · `1` findings · `2` usage error or invalid config · `3` the run itself failed.
+
+`3` outranks `1` and withholds the verdict line — never report it as clean. Either no installed IDE
+can analyze this project (`--list-ides`, then `-i /opt/phpstorm` or `ide:` in the config), or an
+external quality tool could not start (phpcs without php, eslint without `node_modules`). The latter
+is part of the results, so `--cache` repeats it and no ignore rule reaches it: install the tool or
+disable it in the profile, then run again.
+
+## Fixing findings
+
+**Default to fixing the code.** A finding is a real defect until you have read the code and shown it
+is not. Stop at the first rung that honestly applies:
+
+1. **Fix the code** — delete the dead function, handle the error, replace the deprecated call. Most
+   findings are this.
+2. **Suppress at the site** when the inspection is right in general and wrong here. Findings come from
+   the IDE, so its own comment works and never reaches the report: `//noinspection GoUnhandledErrorResult`
+   in Go, `/** @noinspection PhpUnusedPrivateMethodInspection */` in PHP. Say why beside it.
+3. **An `ignore:` rule** when the code is not the project's to fix, or an area is exempt by nature:
+   generated files, vendored bundles, fixtures that repeat on purpose. Narrowest rule that works,
+   always with a `reason:`.
+4. **The inspection profile** (`.idea/inspectionProfiles/`) — only when the user asks; it changes what
+   everyone's IDE shows.
+
+Never add an ignore rule in place of reading the code, raise `severity:` to bury a class of findings,
+widen a pattern past what its `reason:` covers, or call a run clean on exit 3. A finding you cannot
+decide goes back to the user, not into the config.
+
+Work by inspection id, not by file — one inspection has one fix shape. Verify with a fresh run of the
+same scope; `--cache` does not verify a code fix.
+
+## ij-inspect.yml
+
+In the project root, committed. `--init` writes a commented template. A finding is dropped when it
+matches any rule; within a rule, every key present must match.
+
+```yaml
+severity: weak-warning        # error | warning | weak-warning | info — lowest still reported
+default_ignores: true         # vendor/, node_modules/, dist/, build/, third_party/, **/*.min.js
+
+ignore:
+  - paths: [tests/fixtures/]
+    inspections: [DuplicatedCode]
+    reason: fixtures repeat on purpose
+
+  - inspections: ['Grazie*']  # globs allowed on ids
+    reason: prose style is reviewed by hand
+
+  - paths: [legacy/]
+    below: warning            # stricter floor for one area; info is not allowed here
+    reason: frozen code, errors and warnings only
+```
+
+Paths are root-relative, and they are not gitignore lines: a trailing `/` implies `/**` and is what
+names a directory, a pattern with no `/` is a file-name glob like `*.min.js` matched at any depth
+and so never a directory, everything else is anchored at the root — a leading `/` says that
+redundantly. Nothing nests on its own; `**/tests/` is what reaches a nested directory. Check a rule
+with `--cache` and watch the `(N dropped by config)` count — a rule that overreaches shows up there.
+
+For changing ij-inspect's own source, see `.claude/CLAUDE.md`; `task check` is the gate.

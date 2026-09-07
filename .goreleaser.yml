@@ -1,0 +1,62 @@
+# Release build for ij-inspect — https://goreleaser.com
+#
+# Driven by the GitHub Actions release workflow on a v* tag. To see what a
+# release would produce without tagging or publishing anything:
+#
+#   task release:snapshot
+version: 2
+
+project_name: ij-inspect
+
+before:
+  hooks:
+    - 'go mod download'
+
+builds:
+  # Linux only, and deliberately: the tool runs the installation's
+  # bin/inspect.sh, copies IDE settings with `cp -a`, and searches /opt,
+  # /usr/share, /snap and the Toolbox directory for installations. A Darwin or
+  # Windows binary would compile — ci.yml checks that it still does — and then
+  # find no IDE.
+  #
+  # CGO_ENABLED=0 is the documented build: every dependency is pure Go, so both
+  # targets cross-compile from the Linux runner and the binaries stay static.
+  # -trimpath keeps the build machine's paths out of them.
+  #
+  # The version stamp keeps the leading v that {{ .Version }} strips, because
+  # the binary answers --version by two routes and they have to agree: stamped
+  # here for the released archives, and otherwise read back out of the module
+  # version the toolchain records, which `go install` fills in and which is
+  # always vX.Y.Z. A bare {{ .Version }} made one release call itself 1.0.0 from
+  # the tarball and v1.0.0 from `go install`. v{{ .Version }} rather than
+  # {{ .Tag }}, which is the same string on a release and a worse one off it:
+  # .Version carries the -SNAPSHOT-<commit> suffix `task release:snapshot`
+  # builds with, so a local build cannot pass itself off as the tag it sits on.
+  - main: './cmd/ij-inspect'
+    env:
+      - 'CGO_ENABLED=0'
+    goos: ['linux']
+    goarch: ['amd64', 'arm64']
+    flags: ['-trimpath']
+    ldflags: ['-s -w', '-X main.version=v{{ .Version }}']
+
+archives:
+  - formats: ['tar.gz']
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    files: ['README.md', 'LICENSE']
+
+checksum:
+  name_template: 'checksums.txt'
+
+changelog:
+  use: 'github'
+  sort: 'asc'
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+
+release:
+  # A tag carrying a pre-release suffix (v1.0.0-rc1) is published as one.
+  prerelease: 'auto'

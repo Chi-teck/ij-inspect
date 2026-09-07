@@ -1,0 +1,44 @@
+{
+ "problems": [
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/StackMiddleware/ConcurrentRequestsLock.php",
+   "line": 46,
+   "offset": 33,
+   "length": 7,
+   "module": "acme",
+   "problem_class": {
+    "name": "Spelling",
+    "id": "SpellCheckingInspection",
+    "severity": "TYPO",
+    "attribute_key": "TYPO"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/StackMiddleware/ConcurrentRequestsLock.php"
+   },
+   "highlighted_element": "Iterator",
+   "language": "PHP",
+   "description": "Typo: In word 'Iterator'"
+  },
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/RequestBuilder.php",
+   "line": 65,
+   "offset": 5,
+   "length": 4,
+   "module": "acme",
+   "problem_class": {
+    "name": "Spelling",
+    "id": "SpellCheckingInspection",
+    "severity": "TYPO",
+    "attribute_key": "TYPO"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/RequestBuilder.php"
+   },
+   "highlighted_element": "kids",
+   "language": "PHP",
+   "description": "Typo: In word 'kids'"
+  }
+ ]
+}

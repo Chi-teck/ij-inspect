@@ -1,0 +1,64 @@
+{
+ "problems": [
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/Data/ErrorResponse.php",
+   "line": 1,
+   "offset": 0,
+   "length": 5,
+   "module": "acme",
+   "problem_class": {
+    "name": "PHP_CodeSniffer validation",
+    "id": "PhpCSValidationInspection",
+    "severity": "WARNING",
+    "attribute_key": "WARNING_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/Data/ErrorResponse.php"
+   },
+   "highlighted_element": "<?php",
+   "language": "PHP",
+   "description": "phpcs: env: ‘php’: No such file or directory"
+  },
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/tests/src/Kernel/Access/AccessCheckerTest.php",
+   "line": 1,
+   "offset": 0,
+   "length": 5,
+   "module": "acme",
+   "problem_class": {
+    "name": "PHP_CodeSniffer validation",
+    "id": "PhpCSValidationInspection",
+    "severity": "WARNING",
+    "attribute_key": "WARNING_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/tests/src/Kernel/Access/AccessCheckerTest.php"
+   },
+   "highlighted_element": "<?php",
+   "language": "PHP",
+   "description": "phpcs: env: ‘php’: No such file or directory"
+  },
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/Data/ErrorResponse.php",
+   "line": 1,
+   "offset": 0,
+   "length": 5,
+   "module": "acme",
+   "problem_class": {
+    "name": "PHP_CodeSniffer validation",
+    "id": "PhpCSValidationInspection",
+    "severity": "WARNING",
+    "attribute_key": "WARNING_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/Data/ErrorResponse.php"
+   },
+   "highlighted_element": "<?php",
+   "language": "PHP",
+   "description": "phpcs: com.intellij.execution.process.ProcessNotCreatedException: Cannot run program \"/vendor/bin/phpcs\""
+  }
+ ]
+}

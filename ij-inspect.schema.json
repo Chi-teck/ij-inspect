@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/Chi-teck/ij-inspect/HEAD/ij-inspect.schema.json",
+  "$comment": "draft-07, not 2020-12: nothing here needs a later draft, and it is the draft the editors that will read this file — the IDE itself, the YAML language server — validate against best. The root type is null as well as object because every key really is optional: comment the last one out — of the template --init writes, or of a config being narrowed down — and what is left is an empty YAML document, which is a null and not an empty mapping. The parser reads that as the built-in defaults and runs it; a schema accepting only objects put a red squiggle across the whole of a file that works.",
+  "title": "ij-inspect.yml",
+  "description": "What ij-inspect reports. Committed with the project. Every key is optional.",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "properties": {
+    "ide": {
+      "type": "string",
+      "description": "Path to the IDE installation, which has to be outside the project: this file is committed, so it may not choose the program that runs — use -i/--ide for an installation inside the project. Otherwise guessed from marker files (go.mod → GoLand, composer.json → PhpStorm, …)."
+    },
+    "profile": {
+      "type": "string",
+      "description": "Inspection profile, e.g. .idea/inspectionProfiles/Project_Default.xml. Otherwise the IDE default."
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["error", "warning", "weak-warning", "info"],
+      "default": "weak-warning",
+      "description": "The lowest severity still reported."
+    },
+    "default_ignores": {
+      "type": "boolean",
+      "default": true,
+      "description": "Drop vendor/, node_modules/, dist/, build/ and third_party/ at any depth, plus **/*.min.js."
+    },
+    "ignore": {
+      "type": "array",
+      "description": "What to drop from the results. A finding is dropped when it matches any rule; within one rule, every key present must match.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "$comment": "A rule needs one key that can actually match something, which is what the parser means by 'at least one of paths, inspections, below — an empty rule would drop everything'. Present is not enough for the two lists: paths: [] matches nothing and is therefore not a key, so it is spelled out here as required plus non-empty. A list left empty beside a key that is not — inspections: [X] under a paths: [] still being filled in — is what both sides let through, the rule then dropping that inspection everywhere.",
+        "anyOf": [
+          { "required": ["paths"], "properties": { "paths": { "minItems": 1 } } },
+          { "required": ["inspections"], "properties": { "inspections": { "minItems": 1 } } },
+          { "required": ["below"] }
+        ],
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Root-relative patterns, not gitignore lines. A trailing / implies /** and is what names a directory; a pattern without any / is a file-name glob like *.min.js, matched at any depth and never against a directory; everything else is anchored at the project root, which a leading / may say redundantly. Nesting is never implied: **/tests/ is what reaches a nested directory."
+          },
+          "inspections": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Inspection IDs or globs like Grazie*."
+          },
+          "below": {
+            "type": "string",
+            "enum": ["error", "warning", "weak-warning"],
+            "description": "Drop findings weaker than this here — a stricter floor for one area, without touching the global one. info is the lowest severity, so it is not allowed."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Documentation only — it is never matched on; it is what keeps an ignore list reviewable later."
+          }
+        }
+      }
+    }
+  }
+}

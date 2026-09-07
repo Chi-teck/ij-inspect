@@ -1,0 +1,8 @@
+[
+  {
+    "file": "file://$PROJECT_DIR$/should/never/appear.php",
+    "line": 1,
+    "problem_class": {"name": "x", "id": "X", "severity": "ERROR"},
+    "description": "must be skipped"
+  }
+]

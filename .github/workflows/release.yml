@@ -1,0 +1,66 @@
+# Publishes a GitHub release when a version tag is pushed: linux amd64 and
+# arm64 tar.gz archives, checksums.txt, and a changelog built from the commits
+# since the previous tag. Configured in .goreleaser.yml.
+#
+#   git tag -a v1.0.0 -m 'v1.0.0' && git push origin v1.0.0
+name: Release
+
+on:
+  push:
+    # v[0-9]*, not v*: these are globs rather than regexes, so v* is every ref
+    # whose name merely starts with a v — a vendor-sync or verify tag would
+    # publish a release of whatever it happened to point at, under a name
+    # goreleaser would then have to make sense of. Demanding a digit after the v
+    # admits v1.0.0 and the v1.0.0-rc1 that .goreleaser.yml publishes as a
+    # prerelease, and nothing that reads as a word.
+    tags: ['v[0-9]*']
+
+# Read by default; the one job that needs to write says so for itself.
+permissions:
+  contents: read
+
+jobs:
+  # The same gate CI runs, so a tag cannot publish a build that does not pass
+  # it. Reused rather than copied — ci.yml is the only place it is written out.
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: release
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and upload the archives
+    steps:
+      # Every action below is pinned to a commit, with the tag it carried at the
+      # time in the trailing comment. A major tag like v7 is a moving reference:
+      # whoever can push to the action's repository decides what it means, and
+      # this is the one job that hands what it resolves to a GITHUB_TOKEN with
+      # contents: write. A commit is the only ref nobody can move underneath us.
+      # actions/* are pinned on the same terms — GitHub owning the repository
+      # does not make the tag immovable, and a file with two conventions in it
+      # is how the next step added ends up floating.
+      #
+      # Bump by hand, after reading the action's release notes:
+      #
+      #   git ls-remote https://github.com/goreleaser/goreleaser-action v7
+      #
+      # taking the ^{} line when there is one — that is the commit an annotated
+      # tag points at, and the line above it is only the tag object.
+      #
+      # Full history and tags: the changelog is the commits since the previous
+      # tag, and a shallow clone has neither.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
+        with:
+          version: '~> v2'
+          args: 'release --clean'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

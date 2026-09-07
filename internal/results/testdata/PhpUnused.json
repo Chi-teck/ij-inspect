@@ -1,0 +1,46 @@
+{
+ "problems": [
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/acme_api.install",
+   "line": 13,
+   "offset": 0,
+   "length": 34,
+   "module": "acme",
+   "problem_class": {
+    "name": "unused declaration",
+    "id": "PhpUnused",
+    "severity": "WEAK WARNING",
+    "attribute_key": "NOT_USED_ELEMENT_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "phpFunction",
+    "FQNAME": "\\acme_api_install"
+   },
+   "hints": ["commented out", "deleted"],
+   "highlighted_element": "function acme_api_install(): void {",
+   "language": "PHP",
+   "description": "Function is never used."
+  },
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/VO/Beneficiary.php",
+   "line": 14,
+   "offset": 15,
+   "length": 14,
+   "module": "acme",
+   "problem_class": {
+    "name": "unused declaration",
+    "id": "PhpUnused",
+    "severity": "WEAK WARNING",
+    "attribute_key": "NOT_USED_ELEMENT_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "phpField",
+    "FQNAME": "\\Drupal\\acme_api\\VO\\Beneficiary MAX_LENGTH"
+   },
+   "hints": ["commented out", "deleted"],
+   "highlighted_element": "MAX_LENGTH = 9",
+   "language": "PHP",
+   "description": "Constant is never used."
+  }
+ ]
+}

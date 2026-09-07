@@ -1,0 +1,22 @@
+[
+ {
+  "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/Broken.php",
+  "line": 7,
+  "problem_class": {
+   "name": "PHP error",
+   "id": "PhpUndefinedClassInspection",
+   "severity": "ERROR"
+  },
+  "language": "PHP",
+  "description": "Undefined class Foo"
+ },
+ {
+  "file": "file://$USER_HOME$/elsewhere/Odd.php",
+  "line": 3,
+  "problem_class": {
+   "name": "Odd finding",
+   "severity": "MADE_UP"
+  },
+  "description": "entry with unknown severity and no id"
+ }
+]

@@ -1,0 +1,24 @@
+{
+ "problems": [
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/Database/Query/PagerSelectExtender.php",
+   "line": 17,
+   "offset": 15,
+   "length": 4,
+   "module": "acme",
+   "problem_class": {
+    "name": "Grammar",
+    "id": "GrazieInspection",
+    "severity": "GRAMMAR_ERROR",
+    "attribute_key": "GRAMMAR_ERROR"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/Database/Query/PagerSelectExtender.php"
+   },
+   "highlighted_element": "and",
+   "language": "PHP",
+   "description": "Use a comma before 'and' if it connects two independent clauses (unless they are closely connected and short)."
+  }
+ ]
+}

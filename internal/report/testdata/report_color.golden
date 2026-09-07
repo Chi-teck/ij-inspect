@@ -1,0 +1,18 @@
+[1;4msrc/a.php[0m
+
+  [2m  3[0m  [35mtypo        [0m  Typo: In word 'foo'            [2mSpellCheckingInspection[0m
+  [2m102[0m  [36mweak-warning[0m  Duplicate code: lines 102-108  [2mDuplicatedCode[0m
+  [2m102[0m  [33mwarning     [0m  DateTime is deprecated         [2mPhpDeprecation[0m
+
+[1;4msrc/b.php[0m
+
+  [2m 7[0m  [36mweak-warning[0m  Field 'x' is never used                     [2mPhpUnused[0m
+  [2m13[0m  [36mweak-warning[0m  Function is never used.  \acme_api_install  [2mPhpUnused[0m
+
+  [1m2[0m  [36mPhpUnused              [0m  Unused declaration
+  [1m1[0m  [36mDuplicatedCode         [0m  Duplicated code fragment
+  [1m1[0m  [33mPhpDeprecation         [0m  Deprecated
+  [1m1[0m  [35mSpellCheckingInspection[0m  Typo
+
+[1m[33m✖ 5 findings[0m[2m (5 dropped by config)[0m
+

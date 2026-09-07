@@ -1,0 +1,24 @@
+{
+ "problems": [
+  [
+   {
+    "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/RequestBuilder.php",
+    "line": 1,
+    "start": 0,
+    "end": 5327
+   },
+   {
+    "file": "file://$PROJECT_DIR$/local/tmp/snapshot/base/app/modules/acme_api/src/RequestBuilder.php",
+    "line": 1,
+    "start": 0,
+    "end": 5327
+   },
+   {
+    "file": "file://$PROJECT_DIR$/local/tmp/snapshot/base/app/modules/acme_api/src/RequestBuilder.php",
+    "line": 3,
+    "start": 7,
+    "end": 5326
+   }
+  ]
+ ]
+}

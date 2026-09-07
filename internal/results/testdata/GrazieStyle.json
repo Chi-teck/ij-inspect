@@ -1,0 +1,24 @@
+{
+ "problems": [
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/Database/Query/PagerSelectExtender.php",
+   "line": 19,
+   "offset": 58,
+   "length": 6,
+   "module": "acme",
+   "problem_class": {
+    "name": "Style",
+    "id": "GrazieStyle",
+    "severity": "STYLE_SUGGESTION",
+    "attribute_key": "TEXT_STYLE_SUGGESTION"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/Database/Query/PagerSelectExtender.php"
+   },
+   "highlighted_element": "empty.",
+   "language": "PHP",
+   "description": "Long sentences (40 words here) are harder to read, according to the research; consider splitting"
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+# The pre-commit gate, run on GitHub: gofmt, go vet, golangci-lint, go test —
+# plus the documented build. The same checks as `task check`, spelled out here
+# rather than shelled through Task so a failure names the step that failed and
+# no extra tool has to be installed on the runner. Keep the two in step.
+name: CI
+
+on:
+  push:
+    branches: ['main', '*.x']
+  pull_request:
+  # release.yml runs this gate before it publishes anything.
+  workflow_call:
+
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
+# A new push supersedes the run still in flight for the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to commits, tag in the trailing comment, for the reason and by
+      # the recipe release.yml spells out: the workflow_call above means this
+      # gate is also a step of the release, so a moving major tag here reaches
+      # the same tagged build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # go.mod is the single source of the toolchain version; setup-go caches
+      # the module and build caches on its own.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      # `gofmt -l` reports offending files and still exits 0, so the file list
+      # has to be the failure condition.
+      - name: gofmt
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "not formatted with gofmt:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      # The lint version below is pinned rather than floating for a reason of
+      # its own: a lint release adds checks, and CI going red on a commit that
+      # passed locally is the wrong way to learn that. Bump it together with the
+      # locally installed golangci-lint.
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.13.2
+
+      # Golden files under testdata/ fix the expected output. The suite is
+      # hermetic — it builds its IDE installs and projects under t.TempDir() —
+      # so no JetBrains IDE has to exist on the runner.
+      - name: go test
+        run: go test ./...
+
+      # CGO_ENABLED=0 is the documented build: every dependency is pure Go, so
+      # the binary stays static.
+      - name: build
+        env:
+          CGO_ENABLED: '0'
+        run: go build -o ij-inspect ./cmd/ij-inspect
+
+      # ij-inspect is Linux-only and released as such: it shells out to the
+      # installation's bin/inspect.sh, copies settings with `cp -a`, and looks
+      # for IDEs under /opt, /usr/share, /snap and the Toolbox directory. The
+      # tests encode that too (XDG_CACHE_HOME, /bin/sh fixtures), so they are
+      # not run here — this step only checks the packages still compile
+      # elsewhere, which is what a stray unix-only import would break.
+      # `go build` on more than one package discards the objects and acts
+      # purely as that check.
+      - name: cross-compile
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          for target in windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
+            echo "== $target"
+            GOOS="${target%/*}" GOARCH="${target#*/}" go build ./...
+          done

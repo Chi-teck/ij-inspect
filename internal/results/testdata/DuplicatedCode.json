@@ -1,0 +1,44 @@
+{
+ "problems": [
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/RequestBuilder.php",
+   "line": 1,
+   "offset": 0,
+   "length": 5,
+   "module": "acme",
+   "problem_class": {
+    "name": "Duplicated code fragment",
+    "id": "DuplicatedCode",
+    "severity": "WEAK WARNING",
+    "attribute_key": "INFO_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/RequestBuilder.php"
+   },
+   "highlighted_element": "<?php",
+   "language": "PHP",
+   "description": "Duplicate code: lines 1-144"
+  },
+  {
+   "file": "file://$PROJECT_DIR$/app/modules/acme_api/src/ApiFloodControl.php",
+   "line": 1,
+   "offset": 0,
+   "length": 5,
+   "module": "acme",
+   "problem_class": {
+    "name": "Duplicated code fragment",
+    "id": "DuplicatedCode",
+    "severity": "WEAK WARNING",
+    "attribute_key": "INFO_ATTRIBUTES"
+   },
+   "entry_point": {
+    "TYPE": "file",
+    "FQNAME": "file://$PROJECT_DIR$/app/modules/acme_api/src/ApiFloodControl.php"
+   },
+   "highlighted_element": "<?php",
+   "language": "PHP",
+   "description": "<html>Duplicate code: <code>lines&#32;1-61</code></html>"
+  }
+ ]
+}
