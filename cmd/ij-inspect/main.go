@@ -46,7 +46,7 @@ USAGE
 
   path defaults to the current directory. The project root is found by walking
   up from it to a .idea directory; if path is below that root, only path is
-  analysed. So run it at the root for everything, in a subdirectory for a
+  analyzed. So run it at the root for everything, in a subdirectory for a
   quick pass.
 
   What is reported is configured in ij-inspect.yml — see --init.
@@ -77,18 +77,18 @@ FLAGS
 EXIT CODES
   0  no findings after filtering
   1  findings after filtering
-  2  usage error
-  3  the run itself failed (no IDE found, or none that can read this project,
-     IDE crashed, produced no output, or an external quality tool could not
-     start)
+  2  usage error or invalid config
+  3  the run itself failed (no .idea above the path, no IDE found or none
+     that can read this project, IDE crashed or was interrupted, produced no
+     output, or an external quality tool could not start)
 
   3 outranks 1: a run with both findings and a failed tool exits 3, printing
   the findings without the verdict line. The failure is part of the results,
   so --cache repeats it — no ignore: rule reaches it — until a fresh run.
 
 EXAMPLES
-  ij-inspect                        analyse the project you are standing in
-  ij-inspect app/modules/acme_api   analyse one subdirectory of it
+  ij-inspect                        analyze the project you are standing in
+  ij-inspect app/modules/acme_api   analyze one subdirectory of it
   ij-inspect --cache                re-apply an edited config, no IDE, instant
   ij-inspect --init                 create the config file to edit
 `
@@ -302,13 +302,19 @@ func cli(args []string, stdout, stderr io.Writer) int {
 		// ij-inspect.yml travels with the project, so without this a repository
 		// would choose the program that runs on the machine of everyone who
 		// clones it: ship tools/fakeide holding any parseable product-info.json
-		// and an executable bin/inspect.sh, point ide: at it, and `git clone &&
-		// ij-inspect` is arbitrary code execution — silently, since the run then
-		// reports a clean project. An IDE is installed on the machine and is
-		// never repository content, so a value that lands inside the project is
-		// refused: no config file may name a program it also gets to write.
-		// -i/--ide stays open for that path, being typed by whoever runs the
-		// command — the consent a committed file cannot give on their behalf.
+		// and an executable bin/inspect.sh, point ide: at it, and the run starts
+		// that instead of an IDE — silently, since it then reports a clean
+		// project. An IDE is installed on the machine and is never repository
+		// content, so a value that lands inside the project is refused: no config
+		// file may name a program it also gets to write. -i/--ide stays open for
+		// that path, being typed by whoever runs the command — the consent a
+		// committed file cannot give on their behalf.
+		//
+		// This closes one door, not every door. Inspecting a checkout runs the
+		// checkout's own code by design: its committed .idea names the phpcs and
+		// php it runs, often under vendor/bin, and its committed profile turns
+		// those tools on. An untrusted checkout is no safer to inspect than to
+		// build; what this keeps is the choice of IDE out of the repository.
 		if insideRoot(root, p) {
 			fmt.Fprintf(stderr, "ij-inspect: %s: ide: %s is inside the project — a committed config file may not choose the program that runs\n", cfg.Source, cfg.IDE)
 			fmt.Fprintln(stderr, "  an IDE installation lives on the machine, not in a repository; run one from inside it with -i/--ide PATH")
@@ -507,7 +513,7 @@ func render(out, root string, cfg config.Config, opts report.Options, stdout, st
 	// What the parser could not read is said out loud, before the report it is
 	// missing from: a run that quietly drops half its results looks clean.
 	for _, p := range set.SkippedFiles {
-		fmt.Fprintf(stderr, "ij-inspect: %s: unrecognised shape — skipped, so any findings it held are missing from this report\n", p)
+		fmt.Fprintf(stderr, "ij-inspect: %s: unrecognized shape — skipped, so any findings it held are missing from this report\n", p)
 	}
 	if n := set.SkippedEntries; n > 0 {
 		fmt.Fprintf(stderr, "ij-inspect: %d result %s could not be read and %s missing from this report\n",
@@ -519,9 +525,9 @@ func render(out, root string, cfg config.Config, opts report.Options, stdout, st
 		// answer is not "none": a pattern is matched against whatever path the
 		// finding carries, so a file-name glob — matched on the last segment at
 		// any depth — reaches these as readily as anything else, and so does a
-		// pattern led by **/, which is how the built-in ignores are spelled and
-		// why an unplaceable vendor/ file is dropped by default all the same. It
-		// is the anchored patterns, the ones written against the project's own
+		// pattern led by **/, which is how the --init template spells its vendor/
+		// rule and why that rule drops an unplaceable vendor/ file all the same.
+		// It is the anchored patterns, the ones written against the project's own
 		// layout, that quietly stop matching, and those are the ones a reader is
 		// about to go and edit.
 		fmt.Fprintf(stderr, "ij-inspect: %d %s outside %s kept the path the IDE wrote — a root-anchored ignore path cannot match those; a file-name glob or a **/ pattern still can\n",

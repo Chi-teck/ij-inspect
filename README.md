@@ -59,8 +59,11 @@ Findings go to stdout, the banner and progress to stderr. On a terminal the repo
 and fitted to the width; piped or with `NO_COLOR` set it is plain text (`--color` overrides).
 The footer counts findings per inspection.
 
-Exit codes: `0` clean, `1` findings, `2` usage error, `3` the run itself failed (this outranks
-`1`, withholding the verdict line).
+Exit codes: `0` clean, `1` findings, `2` usage error or invalid config, `3` the run itself failed
+(this outranks `1`, withholding the verdict line).
+
+Do not run ij-inspect on a checkout you would not build: the IDE runs the quality tools the
+project's committed `.idea` names, such as a `vendor/bin/phpcs`.
 
 ## Configuration
 
@@ -83,6 +86,9 @@ ignore:
 Nothing is dropped unless a rule says so: `vendor/` and `node_modules/` are reported like any
 other directory until the file names them, which is why `--init` writes that first rule for you.
 
+Spelling and grammar findings rank with `info`, so the default floor drops them; set
+`severity: info` to see them.
+
 A finding is dropped when it matches any `ignore` rule; within one rule, every key present must
 match. Path patterns are root-relative, not gitignore lines: a trailing `/` implies `/**` and is
 what names a directory, a pattern without any `/` is a file-name glob like `*.min.js` and matches
@@ -91,12 +97,12 @@ redundantly. Nothing nests on its own; `**/tests/` is what reaches a nested dire
 
 ## Agent skill
 
-The `skill` directory holds a `SKILL.md`: how to run ij-inspect, read its report, and decide 
+The `skill` directory holds a `SKILL.md`: how to run ij-inspect, read its report, and decide
 whether a finding belongs in the code, in a suppression comment, or in an `ij-inspect.yml` rule.
 Any coding agent that reads the SKILL.md format can use it.
 
-Unpack it into whichever directory your agent scans for skills — `~/.agents/skills/ij-inspect`
-for Claude Code, for example, or the project-local `.agents/skills/ij-inspect`:
+Unpack it into whichever directory your agent scans for skills — `~/.claude/skills/ij-inspect`
+for Claude Code, for example, or the project-local `.claude/skills/ij-inspect`:
 
 ```sh
 DEST=~/.claude/skills/ij-inspect

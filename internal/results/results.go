@@ -14,13 +14,13 @@ import (
 )
 
 type Finding struct {
-	File        string // project-relative when the $PROJECT_DIR$ macro allows it
+	File        string // project-relative when it lies below the root; see relativize
 	Outside     bool   // File could not be made project-relative, so root-anchored path rules cannot match it
 	Line        int
 	Inspection  string // problem_class.id, or the result file's stem when absent
 	Name        string // human-readable inspection name
 	Severity    string // normalized: error, warning, weak-warning, info, typo, …
-	Spelling    bool   // TYPO/GRAMMAR_ERROR/STYLE_SUGGESTION — a kind, not a severity
+	Spelling    bool   // TYPO, GRAMMAR_ERROR or a Grazie STYLE_ kind — a kind, not a severity
 	Description string
 	Element     string // the named thing the finding is about; empty when the export has no name worth printing
 	Qualified   bool   // Element is a qualified name, so it discriminates on its right
@@ -82,7 +82,7 @@ func Rank(severity string) int {
 	// do belong at the bottom, and they reach here only because Parse normalizes
 	// them by lowercasing rather than through the ladder. Asked of the very map
 	// that classified them, undoing that lowercasing, rather than spelled out a
-	// second time as literals. Two lists of the same three names drift. The day
+	// second time as literals. Two lists of the same names drift. The day
 	// one grows a kind the other has not got, every finding of that kind would
 	// jump from the bottom of the ladder to the top of it.
 	if spelling[strings.ToUpper(severity)] {
@@ -99,7 +99,19 @@ var ladder = map[string]string{
 	"INFORMATION":  "info",
 }
 
-var spelling = map[string]bool{"TYPO": true, "GRAMMAR_ERROR": true, "STYLE_SUGGESTION": true}
+// spelling is every kind the spellchecker and Grazie report in place of a
+// severity: TYPO from SpellCheckerSeveritiesProvider, the rest as named in
+// com.intellij.grazie.ide.TextProblemSeverities. A kind missing here is an
+// unknown severity to Rank, and so goes to the top of the ladder: a style note
+// passing every floor and painted as an error. The two STYLE_ names below are
+// taken from the plugin rather than from an export, which none has shown yet.
+var spelling = map[string]bool{
+	"TYPO":             true,
+	"GRAMMAR_ERROR":    true,
+	"STYLE_SUGGESTION": true,
+	"STYLE_WARNING":    true,
+	"STYLE_ERROR":      true,
+}
 
 // toolFailure matches the two observed shapes of a quality tool failing to
 // start; the env quotes are typographic in real output. A failure is the whole
@@ -117,8 +129,9 @@ var spelling = map[string]bool{"TYPO": true, "GRAMMAR_ERROR": true, "STYLE_SUGGE
 // chance per sentence to head a failure. Pinned on the right by what the
 // emitters actually write. ProcessBuilder always quotes the program it could
 // not run, and the exception is a fully qualified Java class, so only a dotted
-// package may precede it and no word character may follow. Unpinned, "Cannot run programming constructs"
-// and "MyProcessNotCreatedExceptionHandler is unused" both read as failures.
+// package may precede it and no word character may follow. Unpinned, "Cannot
+// run programming constructs" and "MyProcessNotCreatedExceptionHandler is
+// unused" both read as failures.
 //
 // The env arm reads a message the child process wrote, so it is English and
 // GNU coreutils only: under another locale, or on a busybox image with its own
@@ -479,10 +492,21 @@ func Parse(dir, projectRoot string) (Set, error) {
 // result is what lets the caller say so: every ignore path is anchored at the
 // root, so an unplaced path quietly stops matching `vendor/` while
 // `**/*.min.js` still matches it.
+//
+// $PROJECT_DIR$ itself places a path only when what follows it stays below the
+// root. A content root above the project comes out as $PROJECT_DIR$/../lib/x.php,
+// and cutting the macro off that would pass ../lib/x.php for a project file: no
+// anchored rule can match it, and the warning that says so would never fire.
+// Unlike $USER_HOME$, this macro resolves without guessing, so such a path is
+// joined onto the root and judged as the absolute path it is — which also lets
+// one that climbs out and walks back in count as inside.
 func relativize(file, projectRoot string) (string, bool) {
 	file = strings.TrimPrefix(file, "file://")
 	if rest, ok := strings.CutPrefix(file, "$PROJECT_DIR$/"); ok {
-		return rest, true
+		if filepath.IsLocal(rest) {
+			return rest, true
+		}
+		file = filepath.Join(projectRoot, rest)
 	}
 	// filepath.IsLocal, not a test for a leading parent-directory element: a
 	// project holding a directory whose name merely begins with two dots gets a

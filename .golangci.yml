@@ -1,5 +1,5 @@
 # golangci-lint's standard set: errcheck, govet, ineffassign, staticcheck and
-# unused. Taskfile.yml's `lint` task runs a bare `golangci-lint run`, so this
+# unused. taskfile.yml's `lint` task runs a bare `golangci-lint run`, so this
 # file is the only place the set is named.
 version: "2"
 

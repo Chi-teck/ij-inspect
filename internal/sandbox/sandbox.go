@@ -178,15 +178,29 @@ func hold(dir string, progress io.Writer) (*os.File, error) {
 // either the whole old config or none of it, never a gutted one that would
 // pass the exists-check in prepare on every later run. It is renamed through
 // a staging directory of this prefix, a sibling of the config so the rename
-// stays within one filesystem, uniquely named so concurrent runs cannot touch
-// each other's. A killed run can strand one; the next run leaves it be rather
-// than risk deleting the staging directory of a run still going.
+// stays within one filesystem.
 const stagePrefix = ".stage-"
 
+// prepare is only ever called with the sandbox held, which is what lets it
+// treat every staging directory it finds as abandoned.
 func prepare(dir, srcConfig, plugins string, refresh bool) (Sandbox, error) {
 	cfg := filepath.Join(dir, "config")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return Sandbox{}, err
+	}
+	// A run killed mid-copy strands its staging directory, and each one is a
+	// whole copy of the IDE settings: left alone, they pile up for good. No
+	// other run can be using one, since only the run holding the sandbox
+	// stages anything in it, so all of them go. Like the deferred cleanup
+	// below, failing at this costs disk, not correctness.
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return Sandbox{}, err
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), stagePrefix) {
+			_ = os.RemoveAll(filepath.Join(dir, e.Name()))
+		}
 	}
 	// A refresh asks for the same copy the first run makes, so it takes the same
 	// path rather than deleting the config ahead of it. Deleting first is what
@@ -241,13 +255,10 @@ func prepare(dir, srcConfig, plugins string, refresh bool) (Sandbox, error) {
 		if err := os.Rename(cfg, filepath.Join(stage, "replaced")); err != nil && !os.IsNotExist(err) {
 			return Sandbox{}, err
 		}
+		// Nothing can have put a config back in the meantime: every run that
+		// writes one holds the sandbox while it does.
 		if err := os.Rename(tmp, cfg); err != nil {
-			// Renaming onto a populated directory is the one failure expected
-			// here: a concurrent first run finished its own copy of the same
-			// source first. Its config is as good as ours, so keep it.
-			if _, statErr := os.Stat(cfg); statErr != nil {
-				return Sandbox{}, err
-			}
+			return Sandbox{}, err
 		}
 	}
 	for _, d := range []string{"system", "log"} {

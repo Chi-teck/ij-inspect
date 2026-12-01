@@ -446,3 +446,46 @@ func TestInspectFailure(t *testing.T) {
 		t.Errorf("kept IDE output not shown on failure: %q", progress.String())
 	}
 }
+
+// Ctrl-C used to end this process on the spot: the sandbox lock went with it
+// while the IDE was still shutting down, and the staging directory stayed
+// behind. The signal goes to this process alone, as `kill -INT` would send it,
+// so the fake IDE hears of it only if Inspect passes it on.
+func TestInspectInterrupted(t *testing.T) {
+	marks := t.TempDir()
+	started, told := filepath.Join(marks, "started"), filepath.Join(marks, "told")
+	it := fakeIDE(t, "#!/bin/sh\ntrap 'touch \""+told+"\"; exit 130' INT\ntouch \""+started+"\"\nwhile :; do sleep 0.05; done\n")
+	dir := t.TempDir()
+	j := Job{IDE: it, Out: filepath.Join(dir, "out"), Root: "/p", Profile: "/x"}
+	done := make(chan error, 1)
+	go func() { done <- Inspect(j, 0, &strings.Builder{}) }()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(started); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the fake IDE never started")
+		}
+	}
+	self, err := os.FindProcess(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := self.Signal(os.Interrupt); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err == nil || err.Error() != "interrupted" {
+			t.Errorf("want the run reported as interrupted, got %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Inspect still waiting 10s after the interrupt")
+	}
+	if _, err := os.Stat(told); err != nil {
+		t.Error("the interrupt was not passed on to the IDE")
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Errorf("beside the results: %v, %v; want nothing — no results, no staging directory", entries, err)
+	}
+}

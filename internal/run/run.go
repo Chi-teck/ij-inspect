@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -289,21 +290,36 @@ const stagePrefix = ".stage-"
 // covering this need not spend it.
 var waitDelay = 5 * time.Second
 
+// envVarName is what a launcher script accepts in <ENVVARBASE>_PROPERTIES.
+var envVarName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
+
 // Inspect runs the IDE into a staging directory and renames the finished
 // results over the previous ones. inspect.sh appends to the directory it is
 // given, so that directory must start empty — results from an earlier run
 // silently blend into this one otherwise.
 // At verbosity ≥2 the IDE's own output streams to progress; below that it is
 // kept only to show on failure, since the IDE prints nothing useful on success.
-// envVarName is what a launcher script accepts in <ENVVARBASE>_PROPERTIES.
-var envVarName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
-
 func Inspect(j Job, verbosity int, progress io.Writer) error {
 	// A name inspect.sh never reads would silently bypass the sandbox and run
 	// against the real IDE config — refuse instead.
 	if !envVarName.MatchString(j.IDE.EnvVarBase) {
 		return fmt.Errorf("%s: envVarBaseName %q is unusable — the sandbox would be ignored and the run would touch the live IDE's settings", j.IDE.Home, j.IDE.EnvVarBase)
 	}
+	// Left to its default, a Ctrl-C ends this process on the spot. The caller's
+	// hold on the sandbox goes with it while the IDE, which got the same signal
+	// from the terminal, is still shutting down, so a run started right after
+	// meets "Only one instance of … can be run at a time". The deferred cleanups
+	// never run either, and the staging directory below stays on disk. Caught
+	// instead, the signal leaves this process waiting for the IDE to exit, and
+	// everything after that unwinds as for any other failed run.
+	//
+	// Caught, not ignored: an ignored signal stays ignored across exec, so the
+	// IDE would start deaf to Ctrl-C, while a caught one reverts to its default
+	// in the child. Registered before anything below creates what a defer has
+	// to clean up, and so released only after that cleanup has run.
+	interrupt := make(chan os.Signal, 1)
+	signal.Notify(interrupt, os.Interrupt)
+	defer signal.Stop(interrupt)
 	if err := os.MkdirAll(filepath.Dir(j.Out), 0o755); err != nil {
 		return err
 	}
@@ -331,7 +347,32 @@ func Inspect(j Job, verbosity int, progress io.Writer) error {
 	if verbosity >= 1 {
 		fmt.Fprintf(progress, "exec     %s_PROPERTIES=%s %s\n", j.IDE.EnvVarBase, j.Sandbox.Properties, cmd)
 	}
-	err = cmd.Run()
+	// A signal sent to this process alone — kill -INT, a supervisor — never
+	// reaches the IDE, which would then run to the end of an inspection nobody
+	// is waiting for. So every one caught is passed on. When the terminal sent
+	// it, the IDE gets it twice, and that costs nothing: the JVM answers SIGINT
+	// by starting its shutdown, and a second request for the shutdown already
+	// under way waits for it rather than starting another.
+	interrupted := false
+	if err = cmd.Start(); err == nil {
+		waited := make(chan error, 1)
+		go func() { waited <- cmd.Wait() }()
+	wait:
+		for {
+			select {
+			case <-interrupt:
+				interrupted = true
+				_ = cmd.Process.Signal(os.Interrupt)
+			case err = <-waited:
+				break wait
+			}
+		}
+	}
+	// Whatever the IDE managed before it stopped is not a finished run, and its
+	// output is the noise of a shutdown the reader asked for, so neither is kept.
+	if interrupted {
+		return errors.New("interrupted")
+	}
 	// The delay expiring is the IDE having exited on its own terms, with
 	// something it started still holding the output. That is reported by os/exec
 	// only for a process that succeeded, so a real failure still arrives as its

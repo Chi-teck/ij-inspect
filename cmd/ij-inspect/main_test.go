@@ -553,7 +553,7 @@ func TestMalformedResultsNote(t *testing.T) {
 		t.Errorf("the healthy results went down with the broken ones: %q", out.String())
 	}
 	for _, want := range []string{
-		"Truncated.json: unrecognised shape — skipped",
+		"Truncated.json: unrecognized shape — skipped",
 		"1 result entry could not be read and is missing from this report",
 	} {
 		if !strings.Contains(errOut.String(), want) {

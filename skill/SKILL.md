@@ -34,9 +34,10 @@ ij-inspect --refresh-settings # after the user changed IDE settings or plugins
   run leaves no `.complete` marker and `--cache` then refuses the directory.
 - **`--cache` never re-analyzes.** After editing code it keeps reporting what you already fixed; it is
   for checking a config edit, nothing else.
-- One run at a time: runs of the same IDE share a sandbox, and the IDE locks it.
+- Runs of the same IDE share a sandbox, so a second run waits for the first to finish and says
+  `waiting` on stderr meanwhile.
 - Findings go to stdout, banner and notices to stderr. Capture both — the notices are what say a
-  report is incomplete (`unrecognised shape — skipped`, `N result entries could not be read`,
+  report is incomplete (`unrecognized shape — skipped`, `N result entries could not be read`,
   `N findings outside <root>`, or a note that a different inspection profile was used).
 
 ## Reading a report
@@ -59,7 +60,8 @@ src/b.php
 
 Line, severity, description, the element the finding is about, inspection id; then a count per
 inspection id, and what the config removed. Spelling findings show their kind (`typo`,
-`grammar_error`) in the severity column and rank level with `info`.
+`grammar_error`) in the severity column and rank level with `info`, so the default
+`severity: weak-warning` drops them; the example above was run at `severity: info`.
 
 To read what an inspection means, the run exports the catalog beside its results — the report's id is
 its `shortName`:
@@ -82,7 +84,7 @@ disable it in the profile, then run again.
 
 ## Fixing findings
 
-**Fix only when the user asks.** Otherwise report the findings and stop: fixing them (prose, grammar,
+**Fix only when the user asks.** Otherwise, report the findings and stop: fixing them (prose, grammar,
 tables in large files) is token-heavy work that belongs in a dedicated session.
 
 **Default to fixing the code.** A finding is a real defect until you have read the code and shown it
@@ -112,9 +114,10 @@ same scope; `--cache` does not verify a code fix.
 ### Spelling and grammar
 
 `SpellCheckingInspection` and `GrazieInspectionRunner` read comments, strings and identifiers, so they
-land on prose nothing else checks and on names no dictionary knows. Two things set them apart from the
-ladder above: **Grazie ignores `//noinspection`** — the finding survives whichever id the comment
-names — and an `ignore:` rule takes a whole file's prose at once. Go by the message:
+land on prose nothing else checks and on names no dictionary knows. They rank with `info`, so a report
+shows them only under `severity: info`. Two things set them apart from the ladder above: **Grazie
+ignores `//noinspection`** — the finding survives whichever id the comment names — and an `ignore:`
+rule takes a whole file's prose at once. Go by the message:
 
 - **`Typo: In word 'x'`** — a real misspelling gets fixed. An identifier the checker cannot know — a
   package, an env var, a flag, a word inside an escape sequence — goes in the project dictionary,

@@ -144,7 +144,8 @@ const template = `# $schema: https://raw.githubusercontent.com/Chi-teck/ij-inspe
 #ide: /opt/phpstorm            # otherwise guessed from marker files (go.mod, …)
 #profile: .idea/inspectionProfiles/Project_Default.xml
 
-# What counts as reportable at all. This is the default.
+# What counts as reportable at all. This is the default. Spelling and grammar
+# findings rank with info, so only severity: info reports them.
 severity: weak-warning        # error | warning | weak-warning | info
 
 # What to drop from the results. Nothing is dropped unless a rule here says

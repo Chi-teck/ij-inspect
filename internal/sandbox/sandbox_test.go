@@ -98,7 +98,8 @@ func TestPrepare(t *testing.T) {
 }
 
 // A killed run can strand a staging directory holding a half-copied config.
-// The next run must build its own rather than adopt or trip over that one.
+// The next run must build its own rather than adopt or trip over that one, and
+// clear the stranded one away: each is a whole copy of the IDE settings.
 func TestPrepareStaleStage(t *testing.T) {
 	tmp := t.TempDir()
 	src := filepath.Join(tmp, "JetBrains", "TestIDE2026.1")
@@ -115,26 +116,35 @@ func TestPrepareStaleStage(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "config", "half.xml")); !os.IsNotExist(err) {
 		t.Error("the stranded staging directory was adopted as the config")
 	}
+	if left := stages(t, dir); len(left) != 0 {
+		t.Errorf("stranded staging directories left behind: %v", left)
+	}
 }
 
-// Two first runs racing must both end up with the same whole config: the one
-// that loses the rename keeps the winner's copy instead of failing or
-// overwriting it with a tree the other may still be writing.
+// Two first runs racing must both end up with the same whole config. The
+// sandbox lock is what serializes them, so the second finds the first's copy
+// and keeps it, and none clears away a staging directory another is still
+// filling.
 func TestPrepareConcurrent(t *testing.T) {
 	tmp := t.TempDir()
-	src := filepath.Join(tmp, "JetBrains", "TestIDE2026.1")
-	write(t, filepath.Join(src, "options", "editor.xml"), "<xml/>")
-	dir := filepath.Join(tmp, "sandbox")
+	for _, v := range []string{"XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"} {
+		t.Setenv(v, filepath.Join(tmp, v))
+	}
+	it := ide.IDE{DataDir: "TestIDE2026.1"}
+	write(t, filepath.Join(tmp, "XDG_CONFIG_HOME", "JetBrains", it.DataDir, "options", "editor.xml"), "<xml/>")
 
 	var wg sync.WaitGroup
 	start := make(chan struct{})
 	errs := make([]error, 4)
+	dirs := make([]string, len(errs))
 	for i := range errs {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			<-start
-			_, errs[i] = prepare(dir, src, filepath.Join(tmp, "plugins"), false)
+			sb, err := Prepare(it, false, io.Discard)
+			sb.Release()
+			dirs[i], errs[i] = sb.Dir, err
 		}()
 	}
 	close(start)
@@ -144,6 +154,7 @@ func TestPrepareConcurrent(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	dir := dirs[0]
 	if _, err := os.Stat(filepath.Join(dir, "config", "options", "editor.xml")); err != nil {
 		t.Error("config not copied:", err)
 	}
@@ -160,7 +171,7 @@ func TestPrepareConcurrent(t *testing.T) {
 // that this package exists to prevent. The second run has to wait for the
 // first, and to say that it is waiting rather than sit silent for the minutes
 // an inspection takes.
-func TestPrepareSerialisesRuns(t *testing.T) {
+func TestPrepareSerializesRuns(t *testing.T) {
 	tmp := t.TempDir()
 	for _, v := range []string{"XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"} {
 		t.Setenv(v, filepath.Join(tmp, v))

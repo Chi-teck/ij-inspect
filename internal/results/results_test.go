@@ -312,6 +312,29 @@ func TestSeverities(t *testing.T) {
 	}
 }
 
+// Grazie's STYLE_WARNING and STYLE_ERROR are kinds like TYPO, not severities a
+// profile defined. Unrecognized, they ranked as errors: past every floor and
+// painted red, for a note on sentence length.
+func TestParseGrazieStyleKinds(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "GrazieStyle.json", `{"problems": [
+	 {"file": "file://$PROJECT_DIR$/a.php", "line": 3, "problem_class": {"id": "GrazieStyle", "severity": "STYLE_WARNING"}, "description": "one"},
+	 {"file": "file://$PROJECT_DIR$/a.php", "line": 4, "problem_class": {"id": "GrazieStyle", "severity": "STYLE_ERROR"}, "description": "two"}
+	]}`)
+	s, err := Parse(dir, "/home/user/project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Findings) != 2 {
+		t.Fatalf("findings = %d, want 2", len(s.Findings))
+	}
+	for _, f := range s.Findings {
+		if !f.Spelling || Rank(f.Severity) != Rank("info") {
+			t.Errorf("%s: Spelling = %v, Rank = %d, want a spelling kind ranked with info", f.Severity, f.Spelling, Rank(f.Severity))
+		}
+	}
+}
+
 func TestPathsAndFallbacks(t *testing.T) {
 	byInspection := map[string]Finding{}
 	for _, f := range parse(t).Findings {
@@ -349,6 +372,8 @@ func TestRelativize(t *testing.T) {
 		rooted         bool
 	}{
 		{"the project macro", "file://$PROJECT_DIR$/src/x.php", "src/x.php", true},
+		{"the project macro climbing out", "file://$PROJECT_DIR$/../lib/x.php", "/home/user/lib/x.php", false},
+		{"the project macro climbing out and back in", "file://$PROJECT_DIR$/../project/src/x.php", "src/x.php", true},
 		{"an absolute path below the root", "file://" + root + "/src/x.php", "src/x.php", true},
 		{"the root itself", "file://" + root, ".", true},
 		{"a directory whose name begins with two dots", "file://" + root + "/..bak/src/x.php", "..bak/src/x.php", true},
@@ -583,7 +608,7 @@ func TestRank(t *testing.T) {
 			t.Errorf("Rank(%s) <= Rank(%s)", sev, order[i])
 		}
 	}
-	for _, kind := range []string{"typo", "grammar_error", "style_suggestion"} {
+	for _, kind := range []string{"typo", "grammar_error", "style_suggestion", "style_warning", "style_error"} {
 		if Rank(kind) != Rank("info") {
 			t.Errorf("Rank(%q) = %d, want info's %d", kind, Rank(kind), Rank("info"))
 		}

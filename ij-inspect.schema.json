@@ -19,7 +19,7 @@
       "type": "string",
       "enum": ["error", "warning", "weak-warning", "info"],
       "default": "weak-warning",
-      "description": "The lowest severity still reported."
+      "description": "The lowest severity still reported. Spelling and grammar findings rank with info, so only info reports them."
     },
     "ignore": {
       "type": "array",
