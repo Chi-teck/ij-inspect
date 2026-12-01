@@ -82,6 +82,9 @@ disable it in the profile, then run again.
 
 ## Fixing findings
 
+**Fix only when the user asks.** Otherwise report the findings and stop: fixing them (prose, grammar,
+tables in large files) is token-heavy work that belongs in a dedicated session.
+
 **Default to fixing the code.** A finding is a real defect until you have read the code and shown it
 is not. Stop at the first rung that honestly applies:
 
